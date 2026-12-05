@@ -87,6 +87,14 @@ ok(GK.parseSong(r6.song).lines[0].segs[0].c === 'Am' || GK.parseSong(r6.song).li
   ok(cs && cs.f.join() === ',4,6,6,5,4', 'C#m צורת Am בסריג 4: ' + (cs && cs.f.join()));
   ok(GK.shapeFor('E').f[0] === 0 && GK.shapeFor('Am').f[0] === null, 'אקורדים פתוחים לא מוחלפים');
 }
+// טרנספוזיציה
+{
+  const t = '{capo: 2}\n[Am]la [G/B]la [F#m7]la [C]\n';
+  ok(GK.transposeText(t, 2) === '{capo: 2}\n[Bm]la [A/C#]la [G#m7]la [D]\n'.replace('G#m7', 'Abm7'), 'העלאה ב-2: ' + JSON.stringify(GK.transposeText(t, 2)));
+  ok(GK.transposeText(t, 0) === t && GK.transposeText(t, 12) === t, '0 ו-12 לא משנים');
+  ok(GK.transposeText(GK.transposeText(t, 5), -5).replace(/Ab|G#/g, 'x') === t.replace(/Ab|G#/g, 'x') || GK.parseSong(GK.transposeText(GK.transposeText(t, 5), -5)).chords.join() === 'Am,G/B,F#m7,C', 'הלוך ושוב חוזר לאקורדים המקוריים');
+  ok(GK.parseSong(GK.transposeText('[Em]a [Bb]b [Cmaj7]c', -2)).chords.join() === 'Dm,Ab,Bbmaj7', 'הורדה ב-2 עם איכויות: ' + GK.parseSong(GK.transposeText('[Em]a [Bb]b [Cmaj7]c', -2)).chords.join());
+}
 // כתובת חיפוש
 ok(GK.tab4uSearchUrl('אמן שיר').startsWith('https://www.tab4u.com/resultsSimple?tab=songs&q=%D7'), 'כתובת חיפוש Tab4U');
 console.log(pass + ' passed, ' + fail + ' failed');

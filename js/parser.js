@@ -83,6 +83,15 @@
     });
   }
 
+  /** מעביר את כל האקורדים [X] בטקסט השיר בכמה חצאי טון (שמות נוחים לגיטרה: Eb, Bb, Ab, F#, C#). האקורד בבס (Am/E) עובר גם הוא. */
+  var NOTES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'], PCS = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11 };
+  GK.transposeText = function (text, n) {
+    n = ((n % 12) + 12) % 12;
+    if (!n) return text;
+    var mv = function (r) { return PCS[r] === undefined ? r : NOTES[(PCS[r] + n) % 12]; };
+    return String(text).replace(/\[([A-G][#b]?)([^\]\/]*)(?:\/([A-G][#b]?))?\]/g, function (all, r, q, b) { return '[' + mv(r) + q + (b ? '/' + mv(b) : '') + ']'; });
+  };
+
   /** מפרסר טקסט שיר שלם לאובייקט שיר. meta: {id, builtin} */
   GK.parseSong = function (text, meta) {
     meta = meta || {};

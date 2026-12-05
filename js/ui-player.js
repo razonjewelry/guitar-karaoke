@@ -343,8 +343,10 @@
     S = null;
   }
 
-  function open(song) {
+  function open(song, noTranspose) {
     close();
+    var origSong = song, tp0 = noTranspose ? 0 : (GK.store.songPrefs(song.id).transpose || 0);
+    if (tp0) { song = GK.parseSong(GK.transposeText(song.text, tp0), { id: song.id, builtin: song.builtin }); song.orig = origSong; }
     var root = document.getElementById('v-player');
     var set = GK.store.settings();
     var steps = GK.buildSteps(song);
@@ -369,6 +371,8 @@
       '<button class="btn" id="p-orig" hidden>🎧 קטע מהשיר המקורי</button>' +
       '<button class="btn" id="p-hear" aria-label="שמע איך הפריטה נשמעת">🔊 שמע פריטה</button><button class="btn" id="p-vid" aria-label="השיר המקורי ביוטיוב">🎬 שיר מקורי</button>' +
       '<button class="btn tog" id="p-full" aria-label="מצב דפוס"></button><button class="btn tog" id="p-sens" aria-label="רגישות המיקרופון"></button><button class="btn tog" id="p-font" aria-label="גודל גופן">Aa</button>' +
+      '<span class="pill" dir="ltr"><button id="p-tr-dn" aria-label="הורד חצי טון">−</button><span id="p-tr">טרנספוז ' + (tp0 > 0 ? '+' : '') + tp0 + '</span><button id="p-tr-up" aria-label="העלה חצי טון">＋</button></span>' +
+      '<button class="btn tog" id="p-view" aria-label="מצב תצוגה"></button>' +
       '<span class="pill" dir="ltr"><button id="p-capo-dn" aria-label="קאפו פחות">−</button><span id="p-capo">קאפו ' + capoNow + '</span><button id="p-capo-up" aria-label="קאפו יותר">＋</button></span>' +
       '<span class="cnt" id="p-cnt">פריטות: 0</span><i class="lvl" title="עוצמת המיקרופון"><b id="p-lvl"></b></i></div>' +
       '<div class="p-video" id="p-video" hidden></div>' +
@@ -470,6 +474,21 @@
     }
     q("#p-capo-dn").addEventListener('click', function () { setCapo(capoNow - 1); });
     q('#p-capo-up').addEventListener('click', function () { setCapo(capoNow + 1); });
+    // טרנספוזיציה: משנה את שמות האקורדים בשיר (ולכן גם מה שהמיקרופון מצפה לשמוע); נשמר לכל שיר
+    function setTranspose(n) {
+      n = Math.max(-11, Math.min(11, n));
+      GK.store.setSongPref(origSong.id, 'transpose', n);
+      GK.toast(n ? 'טרנספוזיציה ' + (n > 0 ? '+' : '') + n + ' חצאי טון — האקורדים הוחלפו' : 'בלי טרנספוזיציה');
+      open(origSong);
+    }
+    q('#p-tr-dn').addEventListener('click', function () { setTranspose(tp0 - 1); });
+    q('#p-tr-up').addEventListener('click', function () { setTranspose(tp0 + 1); });
+    q('#p-tr').addEventListener('click', function () { if (tp0) setTranspose(0); });
+    // מצב תצוגה: מלא / אקורדים גדולים בלי מילים / מילים בלבד (לזמר)
+    var VIEWS = ['full', 'chords', 'words'], VLAB = { full: '👁 אקורדים ומילים', chords: '🎸 אקורדים בלבד', words: '🎤 מילים בלבד' };
+    function viewApply() { var v = S.set.view || 'full'; S.lyr.classList.toggle('v-chords', v === 'chords'); S.lyr.classList.toggle('v-words', v === 'words'); q('#p-view').textContent = VLAB[v] || VLAB.full; }
+    q('#p-view').addEventListener('click', function () { S.set.view = VIEWS[(VIEWS.indexOf(S.set.view || 'full') + 1) % 3]; GK.store.setSetting('view', S.set.view); viewApply(); });
+    viewApply();
     q('#p-more').addEventListener('click', function () { var t = q('#p-tools'); t.hidden = !t.hidden; q('#p-more').classList.toggle('on', !t.hidden); });
     q('#p-restart').addEventListener('click', function () {
       if (S.coach) S.coach.stop();
