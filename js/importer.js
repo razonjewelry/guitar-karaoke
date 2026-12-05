@@ -402,6 +402,7 @@
   // ───── ספריית שירים באנגלית (קבצי ChordPro פתוחים ב-GitHub, נטענים דרך jsDelivr שמאפשר קריאה מדפדפן) ─────
   GK.LIB_SOURCES = [
     { id: 'xmas', repo: 'pathawks/Christmas-Songs', label: 'שירי חג (נחלת הכלל)', pick: function (p) { return /\.cho$/i.test(p) && p.split('/').length === 2; } },
+    { id: 'xmas2', repo: 'cardinote/christmas-chords-lyrics', label: 'שירי חג נוספים (MIT, נחלת הכלל)', pick: function (p) { return /^\/src\/.*\.txt$/i.test(p); } },
     { id: 'hymn', repo: 'dsmithco/worship-chordpro', label: 'מזמורים (בעיקר נחלת הכלל)', pick: function (p) { return /\.cho$/i.test(p) && /^\/songs\//.test(p); } }
   ];
   var libIndex = null;
@@ -411,11 +412,16 @@
     libIndex = Promise.all(GK.LIB_SOURCES.map(function (s) {
       return fetch('https://data.jsdelivr.com/v1/packages/gh/' + s.repo + '@master?structure=flat').then(function (r) { return r.ok ? r.json() : { files: [] }; }, function () { return { files: [] }; }).then(function (d) {
         return (d.files || []).filter(function (f) { return s.pick(f.name); }).map(function (f) {
-          var base = f.name.split('/').pop().replace(/\.cho$/i, '');
+          var base = f.name.split('/').pop().replace(/\.(cho|txt)$/i, '');
           return { src: s, path: f.name, name: base.replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim() };
         });
       });
-    })).then(function (a) { var all = [].concat.apply([], a); if (!all.length) libIndex = null; return all; });
+    })).then(function (a) {
+      var all = [].concat.apply([], a), seen = {};
+      all = all.filter(function (x) { var k = x.name.toLowerCase().replace(/[^a-z]/g, ''); if (seen[k]) return false; seen[k] = 1; return true; });   // אותו שיר בכמה ספריות: פעם אחת
+      all.sort(function (p, q) { return p.name < q.name ? -1 : 1; });
+      if (!all.length) libIndex = null; return all;
+    });
     return libIndex;
   };
   GK.libFetch = function (item) {

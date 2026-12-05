@@ -125,7 +125,10 @@
         q('#f-txt').value = sh.text || sh.title;
         if (sh.title && !sh.text) q('#f-q').value = sh.title;
         preview();
-        GK.toast('התקבל תוכן משיתוף — בדוק ושמור');
+        // שיתוף = ייבוא אוטומטי: אם זוהו לפחות 3 אקורדים, השיר נשמר ונפתח בלי שלבים נוספים. אחרת נשארים בתצוגה המקדימה לתיקון.
+        var shared = cur && GK.parseSong(cur.song);
+        if (shared && shared.chords.length >= 3) { GK.toast('✓ השיר נקלט ונשמר'); setTimeout(function () { save(false); }, 400); }
+        else GK.toast('התקבל תוכן משיתוף — בדוק ושמור');
       }
     }
   };
