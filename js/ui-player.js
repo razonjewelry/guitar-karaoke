@@ -363,6 +363,7 @@
       '<div class="chordbar" id="p-chords">' + song.chords.map(function (c) {
         return '<div class="cc" data-c="' + esc(c) + '">' + GK.chordSvg(c) + '<span>' + esc(c) + '</span></div>';
       }).join('') + '</div>' +
+      '<div class="p-known" id="p-known"></div>' +
       '<div class="p-info" id="p-info" hidden></div>' +
       '<div class="nownext" hidden><b id="p-now">—</b><b id="p-next">—</b></div>' +
       '<details class="p-coach" id="p-coachbox"><summary><span>🥁 מאמן פריטה ▾</span><span class="co-mini" id="p-mini" dir="ltr"></span></summary><div id="p-coach"></div></details>' +
@@ -385,6 +386,22 @@
     root.style.setProperty('--fs', set.fontPx + 'px');
 
     var q = function (sel) { return root.querySelector(sel); };
+    (function knownBar() {
+      var box = q('#p-known'), bs = {};
+      song.chords.forEach(function (c) { bs[c.replace(/\/.*$/, '')] = 1; });
+      var names = Object.keys(bs);
+      function draw() {
+        var kn = GK.store.known(), miss = names.filter(function (c) { return !kn[c]; });
+        box.innerHTML = miss.length
+          ? '<span>למדת ' + (names.length - miss.length) + ' מתוך ' + names.length + ' אקורדים. לחץ על אקורד שכבר למדת:</span> ' + miss.map(function (c) { return '<button class="chip" data-k="' + esc(c) + '">' + esc(c) + '</button>'; }).join('')
+          : '<span class="ok">🎯 למדת את כל האקורדים של השיר</span>';
+      }
+      box.addEventListener('click', function (e) {
+        var k = e.target.getAttribute && e.target.getAttribute('data-k');
+        if (k) { GK.store.setKnown(k, true); draw(); }
+      });
+      draw();
+    })();
     S = {
       song: song, root: root, set: set, steps: steps, idx: 0, listening: false, chordOk: false, confirmIdx: 0, stepOnsets: [], total: 0, pos: [],
       lyr: q('#p-lyrics'), bar: q('#p-chords'), playBtn: q('#p-play'), hint: q('#p-hint'), heard: q('#p-heard'), step: q('#p-step'),

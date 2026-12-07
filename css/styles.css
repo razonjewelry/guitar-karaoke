@@ -314,3 +314,6 @@ details code { background: var(--panel2); padding: 1px 6px; border-radius: 6px; 
 .kn-h { font-size: 17px; margin: 18px 0 8px; }
 .badge.ok { background: rgba(46, 204, 113, .2); color: #2ecc71; border-color: #2ecc71; }
 #v-chords .card { margin-bottom: 8px; }
+.p-known { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 12px; font-size: 12px; color: var(--muted); }
+.p-known .chip { background: none; font: inherit; font-weight: 800; font-size: 13px; cursor: pointer; }
+.p-known .ok { color: #2ecc71; font-weight: 800; }
