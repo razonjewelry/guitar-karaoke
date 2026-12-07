@@ -436,3 +436,6 @@ details code { background: var(--panel2); padding: 1px 6px; border-radius: 6px; 
 .ry-act { display: flex; justify-content: center; margin-top: 6px; }
 .ry-act .play { background: var(--gold); color: #1a1405; border: 0; border-radius: 50px; font-weight: 900; font-size: 20px; padding: 14px 44px; font-family: inherit; }
 .ry-tip { font-size: 13px; color: var(--muted); text-align: center; }
+
+/* בלי כפתורי קצב ידניים במסך השיר: הקצב נקבע לבד, ומתרגלים דרך "למד את הקצב" */
+#v-player #p-tap, #v-player .co-bpm { display: none; }
