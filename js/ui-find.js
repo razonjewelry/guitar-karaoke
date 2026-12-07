@@ -18,7 +18,10 @@
         '<header class="p-top"><a class="btn icon" href="#/" aria-label="חזרה">→</a>' +
         '<div class="p-title"><h1>🎸 חיפוש והוספת שירים</h1><small>חיפוש ב-Tab4U ← הדבקה ← שמירה</small></div></header>' +
         '<div class="e-body">' +
-        '<div class="f-step"><b>🇮🇱 שירים בעברית</b> <small id="f-hecount"></small><div class="f-search"><input class="search" id="f-heq" type="search" placeholder="חפש שיר או אמן" autocomplete="off"></div>' +
+        '<div class="f-step"><b>🇮🇱 שיר בעברית לפי שם</b><div class="f-search"><input class="search" id="f-ngsong" placeholder="שם השיר" autocomplete="off"><input class="search" id="f-ngart" placeholder="שם האמן" autocomplete="off"></div>' +
+        '<div class="f-search"><button class="btn gold" id="f-nggo">🎸 הבא את השיר</button></div>' +
+        '<div class="note">כותבים שם שיר ושם אמן בדיוק כמו שהם נכתבים, והשיר נכנס עם המילים והאקורדים. המקור: האתר "נגינה".</div></div>' +
+        '<div class="f-step"><b>🇮🇱 שירים בעברית — רשימה</b> <small id="f-hecount"></small><div class="f-search"><input class="search" id="f-heq" type="search" placeholder="חפש שיר או אמן" autocomplete="off"></div>' +
         '<div class="f-lib" id="f-he"><span class="note">טוען רשימה…</span></div>' +
         '<div class="note">לחיצה על שיר מוסיפה אותו לספרייה שלך עם המילים והאקורדים ופותחת אותו. המקור: האתר "תווים לכולם".</div></div>' +
         '<div class="f-step"><b>1. חפש שיר</b><div class="f-search"><input class="search" id="f-q" type="search" placeholder="שם שיר או אמן" autocomplete="off">' +
@@ -142,6 +145,7 @@
       q('#f-fetch').addEventListener('click', function () {
         var b = q('#f-fetch'); b.disabled = true; b.textContent = '⏳ טוען…';
         GK.importLink(q('#f-url').value).then(function (r) {
+          if (r.ready) { cur = { song: r.text, warnings: [], stats: { merged: 0 } }; GK.toast('✓ השיר נקלט ונשמר'); save(false); return; }
           q('#f-txt').value = r.text; vid = r.video || '';
           if (r.title && !q('#f-title').value) q('#f-title').value = r.title.replace(/\s+[-–—]\s+.*$/, '');
           preview(); GK.toast('הדף נקרא — בדוק את התצוגה המקדימה');
@@ -152,18 +156,26 @@
       // שיתוף של קישור בלבד (כך דפדפן בטלפון משתף דף): מביאים את הדף, ואם זוהו 3+ אקורדים שומרים ופותחים
       var shUrl = share && /https?:\/\/\S+/.exec([share.url, share.text, share.title].join(' '));
       var shOnlyLink = shUrl && !/\[[A-G]|\n/.test(share.text || '');
-      function autoLink(url) {
+      function autoLink(url, failMsg) {
         q('#f-url').value = url;
-        GK.toast('⏳ מביא את השיר מהקישור…');
+        GK.toast('⏳ מביא את השיר…');
         GK.importLink(url).then(function (r) {
+          if (r.ready) { cur = { song: r.text, warnings: [], stats: { merged: 0 } }; GK.toast('✓ השיר נקלט ונשמר'); save(false); return; }
+          if (failMsg) { GK.toast(failMsg); return; }
           q('#f-txt').value = r.text; vid = r.video || '';
           if (r.title && !q('#f-title').value) q('#f-title').value = r.title.replace(/\s+[-–—]\s+.*$/, '');
           preview();
           var sg = cur && GK.parseSong(cur.song);
           if (sg && sg.chords.length >= 3) { GK.toast('✓ השיר נקלט ונשמר'); setTimeout(function () { save(false); }, 400); }
           else GK.toast('הדף נקרא, אבל לא זוהו בו מספיק אקורדים — בדוק את התצוגה המקדימה');
-        }, function (e) { GK.toast(e.message); });
+        }, function (e) { GK.toast(failMsg || e.message); });
       }
+      // שיר בעברית לפי שם: בונים את כתובת הדף ב"נגינה" משם האמן והשיר ומביאים אותו
+      q('#f-nggo').addEventListener('click', function () {
+        var sgn = q('#f-ngsong').value.trim(), art = q('#f-ngart').value.trim();
+        if (!sgn || !art) { GK.toast('צריך גם שם שיר וגם שם אמן'); return; }
+        autoLink(GK.neginaUrl(sgn, art), 'לא מצאתי את השיר הזה. בדוק את הכתיב של שם השיר והאמן, או שתף את הדף מהאתר.');
+      });
       if (shOnlyLink) { autoLink(shUrl[0]); return; }
       if (share && (share.text || share.title)) {
         var sh = GK.shareToText(share);

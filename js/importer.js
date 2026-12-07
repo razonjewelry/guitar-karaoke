@@ -409,6 +409,8 @@
       if (!res.ok) throw new Error('x');
       return res.text();
     }).then(function (html) {
+      var ng = /(^|\.)negina\.co\.il$/i.test(u.hostname) ? GK.neginaToSong(html) : null;
+      if (ng) return ng;
       var pg = pageFromHtml(html), exact = GK.htmlToSongText(html);
       if (exact) pg.text = exact;
       if (!/[A-G]/.test(pg.text || '')) throw new Error('x');
@@ -523,6 +525,42 @@
       if (!r.ok) throw new Error('השיר לא נטען (' + r.status + ')');
       return r.json();
     }).then(function (d) { return GK.heToSong(d.content && d.content.rendered, item.title, item.artist); });
+  };
+
+  /**
+   * negina.co.il: כל שורה היא אלמנט עם data-col1, ובתוכה "phrase" = [אקורד אופציונלי][מילים]. ממירים ל-[Am]מילים.
+   * מחזיר {title, text, video} או null אם הדף לא במבנה הזה.
+   */
+  GK.neginaToSong = function (html) {
+    var doc = new DOMParser().parseFromString(html || '', 'text/html');
+    var wrap = doc.querySelector('.song-text__wrp[data-version="original"]') || doc.querySelector('.song-text__wrp') || doc.querySelector('.song-text');
+    if (!wrap) return null;
+    var rows = wrap.querySelectorAll('[data-col1]'), out = [], n = 0;
+    if (!rows.length) return null;
+    Array.prototype.forEach.call(rows, function (row) {
+      var head = row.querySelector('h1,h2,h3,h4,.bold'), line = '';
+      if (head && !row.querySelector('.chord')) { var h = head.textContent.replace(/\s+/g, ' ').trim().replace(/:$/, ''); if (h) out.push('', '{section: ' + h + '}'); return; }
+      Array.prototype.forEach.call(row.querySelectorAll('.phrase'), function (ph) {
+        var c = ph.querySelector('.chord'), l = ph.querySelector('.lyric');
+        var ct = c ? c.textContent.replace(/\s+/g, '').trim() : '', lt = l ? l.textContent.replace(/\s+/g, ' ') : '';
+        if (l && l.querySelector('.gutter')) lt = '';
+        if (ct) { line += '[' + ct + ']'; n++; }
+        line += lt;
+      });
+      line = line.replace(/\s+/g, ' ').trim();
+      out.push(line);                                   // שורה ריקה = רווח בין בתים
+    });
+    if (n < 3) return null;
+    var h1 = ((doc.querySelector('h1') || {}).textContent || doc.title || '').replace(/\s+/g, ' ').trim();
+    var m = /אקורדים לשיר\s+(.+?)\s+-\s+(.+)$/.exec(h1) || /^(.+?),\s*(.+?)\s*-\s*אקורדים/.exec(h1);
+    var title = m ? m[1].trim() : h1, artist = m ? m[2].trim() : '';
+    var text = '{title: ' + title + '}\n' + (artist ? '{artist: ' + artist + '}\n' : '') + out.join('\n').replace(/\n{3,}/g, '\n\n') + '\n\n{note: מקור: נגינה (negina.co.il)}';
+    return { title: title, text: text, video: '', ready: true };
+  };
+  /** כתובת דף שיר בנגינה לפי שם אמן ושם שיר (רווחים הופכים למקפים) */
+  GK.neginaUrl = function (song, artist) {
+    var slug = function (s) { return String(s || '').replace(/["'`׳״.,!?()]/g, '').trim().replace(/\s+/g, '-'); };
+    return 'https://negina.co.il/chords/' + encodeURIComponent(slug(artist)) + '/' + encodeURIComponent(slug(song));
   };
 
   GK.tab4uSearchUrl = function (q) { return 'https://www.tab4u.com/resultsSimple?tab=songs&q=' + encodeURIComponent(q); };
