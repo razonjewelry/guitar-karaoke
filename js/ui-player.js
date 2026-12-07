@@ -396,7 +396,7 @@
       }).join('') + '</div>' +
       '<div class="p-known" id="p-known"></div>' +
       '<details class="p-coach" id="p-riffbox"><summary><span>🎼 ריף בטאבים ▾</span></summary><div id="p-riff"></div></details>' +
-      '<div class="p-live" id="p-live"><div class="lv-strip" id="lv-strip"></div><div class="lv-chord" id="lv-chord"></div></div>' +
+      '<div class="p-live" id="p-live"><div class="lv-strip" id="lv-strip"></div><div class="lv-chord" id="lv-chord"></div><div class="lv-leg"><span><i class="d">↓</i> מטה</span><span><i class="d">↑</i> מעלה</span><span><i class="m">✕</i> חסימה</span></div></div>' +
       '<div class="p-info" id="p-info" hidden></div>' +
       '<div class="nownext" hidden><b id="p-now">—</b><b id="p-next">—</b></div>' +
       '<details class="p-coach" id="p-coachbox"><summary><span>🥁 מאמן פריטה ▾</span><span class="co-mini" id="p-mini" dir="ltr"></span></summary><div id="p-coach"></div></details>' +

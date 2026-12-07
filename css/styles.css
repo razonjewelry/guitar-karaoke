@@ -358,3 +358,32 @@ details code { background: var(--panel2); padding: 1px 6px; border-radius: 6px; 
 .lyrics.v-stage .ln, .lyrics.v-stage .sec, .lyrics.v-stage .gap, .lyrics.v-stage .mini { display: none; }
 .lyrics.v-stage .ln.cur { display: block; text-align: center; font-size: 1.25em; font-weight: 800; background: none; border: 0; }
 .lyrics.v-stage .ln.nxl { display: block; text-align: center; opacity: .45; font-size: .85em; }
+
+/* מצב במה — חלוקת מסך כמו בסוליקה: כותרת · אקורד גדול + הבא · שורת המילים · פס הפריטה בתחתית */
+.lv-leg { display: none; }
+#v-player.stage { display: flex; flex-direction: column; height: 100dvh; background: radial-gradient(120% 60% at 50% 0%, #17223d 0%, #0b0f1a 70%); }
+#v-player.stage[hidden] { display: none; }
+.stage .p-top { order: 0; background: none; justify-content: center; text-align: center; }
+.stage .p-top h1 { font-size: 26px; }
+.stage .p-top small { color: #4da3ff; font-weight: 800; }
+.stage .p-live { display: contents; }
+.stage .lv-chord { order: 1; padding: 6px 12px 0; direction: ltr; }
+.stage .lv-cur { background: #0e1524; border: 1.5px solid #2f6fd6; border-radius: 16px; padding: 6px 14px 8px; }
+.stage .lv-cur .cd { width: min(38vw, 22dvh); }
+.stage .lv-cur .cd .dot, .stage .lv-nx .cd .dot { fill: #3d8bff; }
+.stage .lv-cur .cd .fn, .stage .lv-nx .cd .fn { fill: #fff; }
+.stage .lv-nx { background: #0e1524; border: 1px solid #2a3550; border-radius: 12px; padding: 4px 8px 6px; color: #c9cfdb; }
+.stage .lv-nx b { color: #4da3ff; }
+.stage .lwrap { order: 2; flex: 1; }
+.stage .lyrics.v-stage { display: flex; flex-direction: column; justify-content: center; padding: 4px 8px; overflow: hidden; }
+.lyrics.v-stage .ln.cur { font-size: 1.35em; }
+.stage .lv-strip { order: 3; margin: 0 12px; background: #0e1524; border: 1px solid #2a3550; border-radius: 14px; height: 92px; }
+.stage .lv-strip .lv-n { top: 6px; font-size: 13px; }
+.stage .lv-strip .lv-a, .stage .lv-strip .lv-n { margin-left: 22px; }
+.stage .lv-strip .lv-head { margin-left: 21px; }
+.stage .lv-strip { padding-right: 30px; box-sizing: border-box; }
+.stage .lv-line { display: none; }
+.stage .lv-leg { order: 4; display: flex; justify-content: center; gap: 18px; font-size: 12px; color: #c9cfdb; padding: 6px 0 84px; direction: rtl; }
+.lv-leg i { font-style: normal; font-weight: 900; } .lv-leg .d { color: #4da3ff; } .lv-leg .m { color: #ff5a5a; }
+.stage .status, .stage #p-coachbox, .stage #p-riffbox, .stage .p-info, .stage .nownext { display: none !important; }
+.stage .p-tools { order: 5; position: fixed; left: 0; right: 0; bottom: 70px; z-index: 11; }
