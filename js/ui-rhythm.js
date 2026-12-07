@@ -50,6 +50,8 @@
     el.innerHTML =
       '<div class="ry-top"><b>🥁 הקצב של ' + esc(o.title || 'השיר') + '</b><button class="btn icon" id="ry-x" aria-label="סגור">✕</button></div>' +
       '<div class="ry-exp" id="ry-exp"></div>' +
+      '<div class="ry-src ' + (pat.source === 'verified' ? 'ok' : '') + '">' + (pat.source === 'verified' ? '✓ פריטה מהמקור של השיר' : pat.source === 'manual' ? 'פריטה שבחרת בעצמך' : '⚠ פריטה מומלצת שמתאימה למשקל. לא נבדקה מול ההקלטה המקורית.') +
+        (pat.source === 'verified' ? '' : ' <a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/results?search_query=' + encodeURIComponent((o.query || o.title || '') + ' שיעור גיטרה פריטה') + '">🎬 שיעור פריטה לשיר ביוטיוב</a>') + '</div>' +
       '<div class="lyrics ry-lyr" id="ry-lyr" hidden></div>' +
       '<div class="ry-hand"><span class="ry-arrow" id="ry-arrow">↓</span><span class="ry-word" id="ry-word">מוכן?</span></div>' +
       '<div class="ry-row" id="ry-row">' + slots.map(function (s, i) {

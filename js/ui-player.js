@@ -556,7 +556,7 @@
     q('#p-ry').addEventListener('click', function () {
       stopDemo(); if (S.listening) stopListen(); if (S.coach) S.coach.stop();
       var pat = S.coach.getPattern();
-      GK.ui.rhythm.open({ title: song.title, getPattern: function () { return S.coach.getPattern(); }, getBpm: function () { return S.coach.getBpm(); },
+      GK.ui.rhythm.open({ title: song.title, query: (song.title || '') + ' ' + (song.artist || ''), getPattern: function () { return S.coach.getPattern(); }, getBpm: function () { return S.coach.getBpm(); },
         pulse: (GK.pat.meterOf(pat).pulse || 1),
         startStep: function () { return S.idx >= S.steps.length ? 0 : S.idx; }, stepCount: function () { return S.steps.length; },
         stepInfo: function (k) {
