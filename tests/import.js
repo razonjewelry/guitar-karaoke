@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.join(__dirname, '..');
 const sb = { console, Math }; sb.window = sb; vm.createContext(sb);
-['js/util.js', 'js/chords-db.js', 'js/parser.js', 'js/fft.js', 'js/chroma.js', 'js/importer.js'].forEach((f) => vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), sb, { filename: f }));
+['js/util.js', 'js/chords-db.js', 'js/parser.js', 'js/fft.js', 'js/chroma.js', 'js/importer.js', 'js/ui-riff.js'].forEach((f) => vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), sb, { filename: f }));
 const GK = sb.GK; let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL:', m); } };
 
@@ -94,6 +94,18 @@ ok(GK.parseSong(r6.song).lines[0].segs[0].c === 'Am' || GK.parseSong(r6.song).li
   ok(GK.transposeText(t, 0) === t && GK.transposeText(t, 12) === t, '0 ו-12 לא משנים');
   ok(GK.transposeText(GK.transposeText(t, 5), -5).replace(/Ab|G#/g, 'x') === t.replace(/Ab|G#/g, 'x') || GK.parseSong(GK.transposeText(GK.transposeText(t, 5), -5)).chords.join() === 'Am,G/B,F#m7,C', 'הלוך ושוב חוזר לאקורדים המקוריים');
   ok(GK.parseSong(GK.transposeText('[Em]a [Bb]b [Cmaj7]c', -2)).chords.join() === 'Dm,Ab,Bbmaj7', 'הורדה ב-2 עם איכויות: ' + GK.parseSong(GK.transposeText('[Em]a [Bb]b [Cmaj7]c', -2)).chords.join());
+}
+// ריף בטאבים
+{
+  const rows = ['e|--------0--3--|', 'B|-----1--------|', 'G|--0-----------|', 'D|--------------|', 'A|--------------|', 'E|--2-----------|'];
+  const r = GK.parseTab(rows.join('\n'), 6);
+  ok(r.events.length === 4, 'ארבעה מועדי נגינה: ' + r.events.length);
+  ok(r.events[0].notes.length === 2 && Math.abs(r.events[0].beat - 2 / 6) < 1e-9, 'שני תווים יחד בעמודה 2');
+  ok(r.events[1].notes[0].s === 4 && r.events[1].notes[0].f === 1, 'מיתר B סריג 1');
+  ok(r.events[3].notes[0].s === 5 && r.events[3].notes[0].f === 3, 'e גבוה סריג 3');
+  const two = ['e|--12--|', 'B|------|', 'G|------|', 'D|------|', 'A|------|', 'E|------|'];
+  ok(GK.parseTab(two.join('\n'), 6).events[0].notes[0].f === 12, 'סריג דו-ספרתי');
+  ok(GK.parseTab('שלום עולם', 6).events.length === 0, 'טקסט רגיל לא נחשב טאב');
 }
 // כתובת חיפוש
 ok(GK.tab4uSearchUrl('אמן שיר').startsWith('https://www.tab4u.com/resultsSimple?tab=songs&q=%D7'), 'כתובת חיפוש Tab4U');

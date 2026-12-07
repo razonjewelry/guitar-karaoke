@@ -72,6 +72,13 @@
         ringing.push(g);
       });
     },
+    /** תו בודד של גיטרה מסונתזת (מספר MIDI) */
+    note: function (t, midi, vol) {
+      if (!ctx) return;
+      var src = ctx.createBufferSource(), g = ctx.createGain();
+      src.buffer = pluck(midi); g.gain.setValueAtTime(vol || 0.26, t);
+      src.connect(g); g.connect(ctx.destination); src.start(t); src.stop(t + 2.2);
+    },
     hush: function () { var t = ctx ? ctx.currentTime : 0; ringing.forEach(function (g) { try { g.gain.setTargetAtTime(0.0001, t, 0.03); } catch (e) {} }); ringing = []; },
     ctx: function () { return ctx; },
     now: function () { return ctx ? ctx.currentTime : 0; },

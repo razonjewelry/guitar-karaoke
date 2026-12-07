@@ -92,6 +92,33 @@
     S.lvl.style.width = pct.toFixed(0) + '%';
   }
 
+  var LARR = { down: '↓', up: '↑', muted: '✕' };
+  /** פס הפריטה (עם קו נע בהדגמה) ודיאגרמה גדולה של האקורד הנוכחי והבא */
+  function liveDraw() {
+    if (!S || !S.coach) return;
+    var strip = S.root.querySelector('#lv-strip'), box = S.root.querySelector('#lv-chord');
+    if (!strip || !box) return;
+    var pat = S.coach.getPattern(), bpb = pat.beatsPerBar || 4;
+    var nums = '';
+    for (var bn = 0; bn < bpb; bn++) nums += '<span class="lv-n" style="left:' + (bn / bpb * 100) + '%">' + (bn + 1) + '</span>';
+    strip.innerHTML = nums + '<div class="lv-line"></div>' + pat.steps.filter(function (st) { return st.action !== 'rest'; }).map(function (st) {
+      return '<span class="lv-a ' + st.action + (st.accent ? ' acc' : '') + '" data-f="' + (st.beat / bpb) + '" style="left:' + (st.beat / bpb * 100) + '%">' + (LARR[st.action] || '') + '</span>';
+    }).join('') + '<i class="lv-head"></i>';
+    var cur = S.steps[S.idx], nx = S.steps[S.idx + 1];
+    box.innerHTML = cur ? '<div class="lv-cur"><b dir="ltr">' + esc(cur.chord) + '</b>' + GK.chordSvg(cur.chord) + '</div>' +
+      (nx ? '<div class="lv-nx">הבא ›<b dir="ltr">' + esc(nx.chord) + '</b>' + GK.chordSvg(nx.chord) + '</div>' : '') : '';
+  }
+  function liveTick(D) {
+    if (!S || S.demo !== D) { var h0 = S && S.root.querySelector('.lv-head'); if (h0) h0.style.display = 'none'; return; }
+    var head = S.root.querySelector('.lv-head'), x = (D.ctx.currentTime - D.t0) / D.bar;
+    if (head && x >= 0) {
+      var f = x - Math.floor(x);
+      head.style.display = 'block'; head.style.left = (f * 100) + '%';
+      Array.prototype.forEach.call(S.root.querySelectorAll('.lv-a'), function (a) { a.classList.toggle('hit', parseFloat(a.getAttribute('data-f')) <= f); });
+    }
+    requestAnimationFrame(function () { liveTick(D); });
+  }
+
   /** מעביר את "הצעד הנוכחי" לאקורד מספר i ומעדכן את כל הסימונים. carry = פריטות שכבר שייכות לצעד החדש; keepPrev = מעבר אוטומטי */
   function setStep(i, carry, keepPrev) {
     var n = S.steps.length, cur = S.steps[i] || null;
@@ -105,6 +132,7 @@
     for (var L = 0; L < S.lines.length; L++) {
       S.lines[L].classList.toggle('past', L < curLine);
       S.lines[L].classList.toggle('cur', cur !== null && L === curLine);
+      S.lines[L].classList.toggle('nxl', cur !== null && L === curLine + 1);
     }
     S.step.textContent = Math.min(i + 1, n) + '/' + n;
     S.now.textContent = cur ? cur.chord : '—';
@@ -121,6 +149,7 @@
       setHint('כל הכבוד! סיימת את השיר 🎸', 'ok');
     }
     renderHits();
+    liveDraw();
     setHeard(null, null);
   }
 
@@ -304,7 +333,7 @@
     var pat = S.coach.getPattern(), m = GK.pat.meterOf(pat), bpm = S.coach.getBpm();
     var beat = 60 / (bpm * (m.pulse || 1)), bar = beat * pat.beatsPerBar;
     var start = S.idx >= S.steps.length ? 0 : S.idx, t0 = ctx.currentTime + 0.25, next = start;
-    var D = S.demo = { timers: [] };
+    var D = S.demo = { timers: [], ctx: ctx, t0: t0, bar: bar };
     function pump() {
       if (S.demo !== D) return;
       while (next < S.steps.length && t0 + (next - start) * bar < ctx.currentTime + 1.2) {
@@ -317,6 +346,7 @@
       D.pump = setTimeout(pump, 300);
     }
     pump();
+    liveDraw(); requestAnimationFrame(function () { liveTick(D); });
     S.root.querySelector('#p-demo').textContent = '⏹';
     GK.toast('🔊 הדגמה: ' + bpm + ' BPM, תיבה לכל אקורד. לחץ ⏹ לעצירה');
   }
@@ -334,6 +364,7 @@
   function close() {
     if (!S) return;
     stopDemo();
+    if (GK.ui.riff) GK.ui.riff.stop();
     if (S.audio) S.audio.pause();
     GK.chroma.setCapo(0);
     GK.listen.stop();
@@ -364,6 +395,8 @@
         return '<div class="cc" data-c="' + esc(c) + '">' + GK.chordSvg(c) + '<span>' + esc(c) + '</span></div>';
       }).join('') + '</div>' +
       '<div class="p-known" id="p-known"></div>' +
+      '<details class="p-coach" id="p-riffbox"><summary><span>🎼 ריף בטאבים ▾</span></summary><div id="p-riff"></div></details>' +
+      '<div class="p-live" id="p-live"><div class="lv-strip" id="lv-strip"></div><div class="lv-chord" id="lv-chord"></div></div>' +
       '<div class="p-info" id="p-info" hidden></div>' +
       '<div class="nownext" hidden><b id="p-now">—</b><b id="p-next">—</b></div>' +
       '<details class="p-coach" id="p-coachbox"><summary><span>🥁 מאמן פריטה ▾</span><span class="co-mini" id="p-mini" dir="ltr"></span></summary><div id="p-coach"></div></details>' +
@@ -424,7 +457,7 @@
         mini: q('#p-mini'),
         mode: 'song', meter: c.meter, timeKnown: c.timeKnown, verified: c.verified, bpm: c.bpm,
         patternId: c.patternId,
-        onPattern: function (p) { GK.store.setSongPref(song.id, 'patternId', p.id); GK.store.setSongPref(song.id, 'patternManual', 1); },
+        onPattern: function (p) { GK.store.setSongPref(song.id, 'patternId', p.id); GK.store.setSongPref(song.id, 'patternManual', 1); setTimeout(liveDraw, 0); },
         onMeter: function (m) { GK.store.setSongPref(song.id, 'time', m); },
         onBpm: function (b) { GK.store.setSongPref(song.id, 'bpm', b); },
         onPhase: function (ph) { if (ph === 'idle') setHint(S.steps[S.idx] ? 'נגן: <b>' + esc(S.steps[S.idx].chord) + '</b>' : ''); else if (ph === 'explain') setHint('מקשיבים להסבר…'); else if (ph === 'count') setHint('ספירה…'); }
@@ -502,9 +535,9 @@
     q('#p-tr-up').addEventListener('click', function () { setTranspose(tp0 + 1); });
     q('#p-tr').addEventListener('click', function () { if (tp0) setTranspose(0); });
     // מצב תצוגה: מלא / אקורדים גדולים בלי מילים / מילים בלבד (לזמר)
-    var VIEWS = ['full', 'chords', 'words'], VLAB = { full: '👁 אקורדים ומילים', chords: '🎸 אקורדים בלבד', words: '🎤 מילים בלבד' };
-    function viewApply() { var v = S.set.view || 'full'; S.lyr.classList.toggle('v-chords', v === 'chords'); S.lyr.classList.toggle('v-words', v === 'words'); q('#p-view').textContent = VLAB[v] || VLAB.full; }
-    q('#p-view').addEventListener('click', function () { S.set.view = VIEWS[(VIEWS.indexOf(S.set.view || 'full') + 1) % 3]; GK.store.setSetting('view', S.set.view); viewApply(); });
+    var VIEWS = ['full', 'stage', 'chords', 'words'], VLAB = { full: '👁 אקורדים ומילים', stage: '🎬 מצב במה', chords: '🎸 אקורדים בלבד', words: '🎤 מילים בלבד' };
+    function viewApply() { var v = S.set.view || 'full'; S.lyr.classList.toggle('v-chords', v === 'chords'); S.lyr.classList.toggle('v-words', v === 'words'); S.lyr.classList.toggle('v-stage', v === 'stage'); S.root.classList.toggle('stage', v === 'stage'); q('#p-view').textContent = VLAB[v] || VLAB.full; }
+    q('#p-view').addEventListener('click', function () { S.set.view = VIEWS[(VIEWS.indexOf(S.set.view || 'full') + 1) % VIEWS.length]; GK.store.setSetting('view', S.set.view); viewApply(); });
     viewApply();
     q('#p-more').addEventListener('click', function () { var t = q('#p-tools'); t.hidden = !t.hidden; q('#p-more').classList.toggle('on', !t.hidden); });
     q('#p-restart').addEventListener('click', function () {
@@ -559,6 +592,7 @@
       } else location.hash = '#/edit/' + encodeURIComponent(song.id);
     });
 
+    if (GK.ui.riff) GK.ui.riff.mount(q('#p-riff'), song, function () { return S && S.coach ? S.coach.getBpm() : 80; });
     if (steps.length) setStep(Math.min(prefs.step || 0, steps.length - 1));
     else setHint('אין אקורדים בשיר הזה', 'warn');
   }
