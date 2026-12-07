@@ -48,6 +48,17 @@
     return sh.f.map(function (fr, s) { return fr === null ? null : OPEN[s] + fr + capo; });
   }
 
+  /** רעש המפרט על המיתרים: נמוך וארוך בפריטה למטה, גבוה וקצר בפריטה למעלה */
+  function scratch(t, freq, dur, peak) {
+    var src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    src.buffer = noiseBuf(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 1.2;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f); f.connect(g); g.connect(ctx.destination);
+    src.start(t); src.stop(t + dur + 0.02);
+  }
+
   GK.sound = {
     ensure: ensure,
     /**
@@ -61,16 +72,24 @@
       ringing.forEach(function (g) { try { g.gain.setTargetAtTime(0.0001, t, 0.02); } catch (e) {} });
       ringing = [];
       var idx = [0, 1, 2, 3, 4, 5].filter(function (s) { return notes[s] !== null; });
-      if (action === 'up') idx = idx.slice(-4).reverse();
-      var vol = (action === 'up' ? 0.16 : 0.22) * (accent ? 1.3 : 1);
+      // למטה: כל המיתרים מהבס לגבוה, רחב ומלא, מצלצל ארוך. למעלה: רק 3 המיתרים הדקים מהגבוה לנמוך, מהיר, בהיר וקצר.
+      var up = action === 'up';
+      if (up) idx = idx.slice(-3).reverse();
+      var vol = (up ? 0.17 : 0.22) * (accent ? 1.3 : 1), gap = up ? 0.006 : 0.02;
       idx.forEach(function (s, j) {
-        var src = ctx.createBufferSource(), g = ctx.createGain(), at = t + j * (action === 'up' ? 0.009 : 0.013);
+        var src = ctx.createBufferSource(), g = ctx.createGain(), at = t + j * gap;
         src.buffer = pluck(notes[s]);
-        g.gain.setValueAtTime(vol, at);
-        src.connect(g); g.connect(ctx.destination);
+        g.gain.setValueAtTime(vol * (!up && j < 2 ? 1.3 : 1), at);
+        if (up) {
+          g.gain.setTargetAtTime(0.0001, at + 0.1, 0.11);
+          var hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 700;
+          src.connect(hp); hp.connect(g);
+        } else src.connect(g);
+        g.connect(ctx.destination);
         src.start(at); src.stop(at + 2.2);
         ringing.push(g);
       });
+      scratch(t, up ? 3200 : 450, up ? 0.03 : 0.07, (up ? 0.07 : 0.11) * (accent ? 1.3 : 1));
     },
     /** תו בודד של גיטרה מסונתזת (מספר MIDI) */
     note: function (t, midi, vol) {

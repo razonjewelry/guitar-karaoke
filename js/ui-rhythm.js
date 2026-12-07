@@ -19,7 +19,7 @@
       var b = i * grid, st = null;
       pat.steps.forEach(function (s) { if (Math.abs(s.beat - b) < 0.01 && s.action !== 'rest') st = s; });
       var onBeat = grid === 1 || i % 2 === 0;
-      out.push({ label: grid === 1 ? String(i + 1) : (onBeat ? String(i / 2 + 1) : 'וְ'), num: grid === 1 ? i : (onBeat ? i / 2 : -1), dir: i % 2 === 0 ? 'down' : 'up', action: st ? st.action : null, accent: !!(st && st.accent), beat: b });
+      out.push({ label: grid === 1 ? String(i + 1) : (onBeat ? String(i / 2 + 1) : 'וְ'), num: grid === 1 ? i : (onBeat ? i / 2 : -1), dir: st && (st.action === 'down' || st.action === 'up') ? st.action : (i % 2 === 0 ? 'down' : 'up'), action: st ? st.action : null, accent: !!(st && st.accent), beat: b });
     }
     return { slots: out, grid: grid };
   }
