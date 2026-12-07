@@ -16,11 +16,11 @@
       var root = document.getElementById('v-find'), share = lastShare; lastShare = null;
       root.innerHTML =
         '<header class="p-top"><a class="btn icon" href="#/" aria-label="חזרה">→</a>' +
-        '<div class="p-title"><h1>🎸 חיפוש והוספת שירים</h1><small>חיפוש ב-Tab4U ← הדבקה ← שמירה</small></div></header>' +
+        '<div class="p-title"><h1>🎸 חיפוש והוספת שירים</h1><small>מחפשים, לוחצים על שיר, והוא נכנס</small></div></header>' +
         '<div class="e-body">' +
-        '<div class="f-step"><b>🇮🇱 שיר בעברית לפי שם</b><div class="f-search"><input class="search" id="f-ngsong" placeholder="שם השיר" autocomplete="off"><input class="search" id="f-ngart" placeholder="שם האמן" autocomplete="off"></div>' +
-        '<div class="f-search"><button class="btn gold" id="f-nggo">🎸 הבא את השיר</button></div>' +
-        '<div class="note">כותבים שם שיר ושם אמן בדיוק כמו שהם נכתבים, והשיר נכנס עם המילים והאקורדים. המקור: האתר "נגינה".</div></div>' +
+        '<div class="f-step"><b>🇮🇱 חיפוש שיר בעברית</b><div class="f-search"><input class="search" id="f-ngq" type="search" placeholder="שם שיר או שם אמן" autocomplete="off">' +
+        '<button class="btn gold" id="f-nggo">🔍 חפש</button></div><div class="f-lib" id="f-ngres"></div></div>' +
+        '<details class="f-more"><summary>עוד דרכים להוסיף שיר ▾</summary>' +
         '<div class="f-step"><b>🇮🇱 שירים בעברית — רשימה</b> <small id="f-hecount"></small><div class="f-search"><input class="search" id="f-heq" type="search" placeholder="חפש שיר או אמן" autocomplete="off"></div>' +
         '<div class="f-lib" id="f-he"><span class="note">טוען רשימה…</span></div>' +
         '<div class="note">לחיצה על שיר מוסיפה אותו לספרייה שלך עם המילים והאקורדים ופותחת אותו. המקור: האתר "תווים לכולם".</div></div>' +
@@ -39,9 +39,10 @@
         '<div class="f-search"><input class="search" id="f-title" placeholder="שם השיר (אם לא זוהה)"><input class="search" id="f-artist" placeholder="אמן (אופציונלי)"></div></div>' +
         '<div class="f-step"><b>3. תצוגה מקדימה</b><div id="f-warn" class="warn"></div><div class="lyrics f-prev" id="f-prev"></div></div>' +
         '<div class="f-step f-act"><button class="btn gold" id="f-save" disabled>💾 שמור ופתח לתרגול</button><button class="btn" id="f-edit" disabled>✎ שמור וערוך</button></div>' +
-        '<div class="note">המילים והאקורדים נשמרים כפי שהודבקו; האפליקציה לא ממציאה תוכן. אם משקל או פריטה לא מופיעים במקור, תתבקש לבחור פריטה לתרגול בעצמך.</div></div>';
+        '<div class="note">המילים והאקורדים נשמרים כפי שהודבקו; האפליקציה לא ממציאה תוכן. אם משקל או פריטה לא מופיעים במקור, תתבקש לבחור פריטה לתרגול בעצמך.</div></details></div>';
       var q = function (s) { return root.querySelector(s); }, cur = null, timer = 0, vid = '';
       function preview() {
+        var mo = q('.f-more'); if (mo && q('#f-txt').value.trim()) mo.open = true;
         var txt = q('#f-txt').value;
         if (!txt.trim()) { q('#f-prev').innerHTML = ''; q('#f-warn').textContent = ''; q('#f-save').disabled = q('#f-edit').disabled = true; cur = null; return; }
         var r = GK.importPaste(txt, { video: vid, mode: q('#f-mode').value, title: q('#f-title').value.trim(), artist: q('#f-artist').value.trim() });
@@ -170,11 +171,36 @@
           else GK.toast('הדף נקרא, אבל לא זוהו בו מספיק אקורדים — בדוק את התצוגה המקדימה');
         }, function (e) { GK.toast(failMsg || e.message); });
       }
-      // שיר בעברית לפי שם: בונים את כתובת הדף ב"נגינה" משם האמן והשיר ומביאים אותו
-      q('#f-nggo').addEventListener('click', function () {
-        var sgn = q('#f-ngsong').value.trim(), art = q('#f-ngart').value.trim();
-        if (!sgn || !art) { GK.toast('צריך גם שם שיר וגם שם אמן'); return; }
-        autoLink(GK.neginaUrl(sgn, art), 'לא מצאתי את השיר הזה. בדוק את הכתיב של שם השיר והאמן, או שתף את הדף מהאתר.');
+      // חיפוש בעברית: שם שיר או שם אמן. שיר = לחיצה מוסיפה אותו. אמן = לחיצה מציגה את כל השירים שלו.
+      var ngItems = [];
+      function ngRender(note) {
+        q('#f-ngres').innerHTML = (note ? '<span class="note">' + esc(note) + '</span>' : '') + ngItems.map(function (x, i) {
+          return x.type === 'artist'
+            ? '<button class="btn" data-ng="' + i + '">👤 ' + esc(x.name) + ' <small>· כל השירים</small></button>'
+            : '<button class="btn" data-ng="' + i + '">' + esc(x.name) + (x.artist ? ' <small>· ' + esc(x.artist) + '</small>' : '') + '</button>';
+        }).join('');
+      }
+      function ngSearch() {
+        var v = q('#f-ngq').value.trim();
+        if (v.length < 2) { GK.toast('כתוב שם שיר או שם אמן'); return; }
+        ngItems = []; ngRender('⏳ מחפש…');
+        GK.neginaSearch(v).then(function (items) {
+          ngItems = items;
+          ngRender(items.length ? '' : 'לא נמצאו תוצאות. נסה כתיב אחר או רק חלק מהשם.');
+        }, function () { ngRender('החיפוש לא זמין כרגע. נסה שוב בעוד רגע.'); });
+      }
+      q('#f-nggo').addEventListener('click', ngSearch);
+      q('#f-ngq').addEventListener('keydown', function (e) { if (e.key === 'Enter') ngSearch(); });
+      q('#f-ngres').addEventListener('click', function (e) {
+        var b = e.target.closest ? e.target.closest('[data-ng]') : null; if (!b) return;
+        var it = ngItems[+b.getAttribute('data-ng')];
+        if (it.type === 'artist') {
+          ngItems = []; ngRender('⏳ טוען את השירים של ' + it.name + '…');
+          GK.neginaArtist(it).then(function (songs) { ngItems = songs; ngRender(songs.length ? songs.length + ' שירים של ' + it.name + ':' : 'לא נמצאו שירים לאמן הזה.'); },
+            function () { ngRender('הטעינה נכשלה. נסה שוב.'); });
+          return;
+        }
+        autoLink(it.url, 'השיר הזה לא נטען. נסה שוב בעוד רגע.');
       });
       if (shOnlyLink) { autoLink(shUrl[0]); return; }
       if (share && (share.text || share.title)) {

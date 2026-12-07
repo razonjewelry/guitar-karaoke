@@ -390,7 +390,7 @@
     root.innerHTML =
       '<header class="p-top"><a class="btn icon" href="#/" aria-label="חזרה">→</a>' +
       '<div class="p-title"><h1>' + esc(song.title) + '</h1><small>' + meta + '</small></div>' +
-      '<button class="btn icon" id="p-edit" aria-label="' + (song.builtin ? 'עותק לעריכה' : 'עריכה') + '">✎</button></header>' +
+      '<button class="btn icon" id="p-fav" aria-label="מועדפים">☆</button><button class="btn icon" id="p-vid" aria-label="השיר המקורי ביוטיוב">🎬</button></header>' +
       '<div class="chordbar" id="p-chords">' + song.chords.map(function (c) {
         return '<div class="cc" data-c="' + esc(c) + '">' + GK.chordSvg(c) + '<span>' + esc(c) + '</span></div>';
       }).join('') + '</div>' +
@@ -403,7 +403,7 @@
       '<div class="status"><span class="step" id="p-step">0/' + steps.length + '</span><span class="hint" id="p-hint"></span><span class="heard" id="p-heard">🎤 —</span></div>' +
       '<div class="p-tools" id="p-tools" hidden>' +
       '<button class="btn" id="p-orig" hidden>🎧 קטע מהשיר המקורי</button>' +
-      '<button class="btn" id="p-hear" aria-label="שמע איך הפריטה נשמעת">🔊 שמע פריטה</button><button class="btn" id="p-vid" aria-label="השיר המקורי ביוטיוב">🎬 שיר מקורי</button>' +
+      '<button class="btn" id="p-hear" aria-label="שמע איך הפריטה נשמעת">🔊 שמע פריטה</button><button class="btn" id="p-edit" aria-label="' + (song.builtin ? 'עותק לעריכה' : 'עריכה') + '">✎ עריכת השיר</button>' +
       '<button class="btn tog" id="p-full" aria-label="מצב דפוס"></button><button class="btn tog" id="p-sens" aria-label="רגישות המיקרופון"></button><button class="btn tog" id="p-font" aria-label="גודל גופן">Aa</button>' +
       '<span class="pill" dir="ltr"><button id="p-tr-dn" aria-label="הורד חצי טון">−</button><span id="p-tr">טרנספוז ' + (tp0 > 0 ? '+' : '') + tp0 + '</span><button id="p-tr-up" aria-label="העלה חצי טון">＋</button></span>' +
       '<button class="btn tog" id="p-view" aria-label="מצב תצוגה"></button><button class="btn" id="p-tap" aria-label="הקש את הקצב של השיר">👆 הקש קצב</button>' +
@@ -540,6 +540,14 @@
     q('#p-view').addEventListener('click', function () { S.set.view = VIEWS[(VIEWS.indexOf(S.set.view || 'full') + 1) % VIEWS.length]; GK.store.setSetting('view', S.set.view); viewApply(); });
     viewApply();
     q('#p-more').addEventListener('click', function () { var t = q('#p-tools'); t.hidden = !t.hidden; q('#p-more').classList.toggle('on', !t.hidden); root.classList.toggle('more', !t.hidden); });
+    // מועדפים: כוכב בכותרת השיר
+    (function () {
+      var b = q('#p-fav'); if (!b) return;
+      var on = !!GK.store.songPrefs(song.id).fav;
+      var draw = function () { b.textContent = on ? '★' : '☆'; b.classList.toggle('on', on); };
+      b.addEventListener('click', function () { on = !on; GK.store.setSongPref(song.id, 'fav', on ? 1 : 0); draw(); GK.toast(on ? '⭐ נוסף למועדפים' : 'הוסר מהמועדפים'); });
+      draw();
+    })();
     // הקשת קצב: מקישים יחד עם השיר (4 הקשות ומעלה) והמהירות נקבעת לפי ההקשות
     var taps = [];
     q('#p-tap').addEventListener('click', function () {

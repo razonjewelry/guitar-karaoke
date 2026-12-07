@@ -398,3 +398,14 @@ details code { background: var(--panel2); padding: 1px 6px; border-radius: 6px; 
 #v-player:not(.stage) .p-live { padding: 2px 12px; }
 #v-player:not(.stage) .lv-strip { height: 50px; }
 #v-player:not(.stage) .lv-cur .cd { width: 44px; } #v-player:not(.stage) .lv-nx .cd { width: 30px; }
+
+/* פשטות: מועדפים, "עוד", והסתרת כפתורים שלא צריך ביום-יום */
+#p-fav.on { color: var(--gold2); border-color: var(--gold); }
+.card .star { color: var(--gold2); }
+.lib-tabs { display: flex; gap: 8px; margin-top: 8px; }
+.lib-tabs .btn.on { background: var(--gold); color: #1a1405; border-color: var(--gold); }
+.lib-more, .f-more { width: 100%; margin-top: 8px; }
+.lib-more summary, .f-more summary { cursor: pointer; color: var(--muted); padding: 8px 4px; font-size: 14px; list-style: none; }
+.lib-morein { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 6px; }
+#v-player #p-hear, #v-player #p-full, #v-player #p-sens, #v-player #p-cnt, #v-player .p-tools .lvl { display: none; }
+#f-ngres { margin-top: 8px; }

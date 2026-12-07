@@ -563,6 +563,41 @@
     return 'https://negina.co.il/chords/' + encodeURIComponent(slug(artist)) + '/' + encodeURIComponent(slug(song));
   };
 
+  // ───── חיפוש ב"נגינה": מספיק שם שיר או שם אמן. הקריאה דרך שירות הקריאה (r.jina.ai), כי האתר לא מרשה קריאה ישירה מדפדפן. ─────
+  function reader(url, fmt) {
+    var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 30000);
+    return fetch('https://r.jina.ai/' + url, { headers: { 'X-Return-Format': fmt }, signal: ctl.signal }).then(function (r) {
+      clearTimeout(timer);
+      if (!r.ok) throw new Error('x');
+      return r.text();
+    }, function (e) { clearTimeout(timer); throw e; });
+  }
+  var NG = 'https://negina.co.il';
+  var ngSongUrl = function (artistSlug, songSlug) { return NG + '/chords/' + encodeURIComponent(artistSlug) + '/' + encodeURIComponent(songSlug); };
+  /** מחזיר [{type:'song', name, artist, url} | {type:'artist', name, slug}] */
+  GK.neginaSearch = function (query) {
+    return reader(NG + '/search-artists-and-songs?query=' + encodeURIComponent(query), 'text').then(function (t) {
+      var a = JSON.parse(t.slice(t.indexOf('['), t.lastIndexOf(']') + 1));
+      return a.map(function (x) {
+        return x.type === 'artist' ? { type: 'artist', name: x.name, slug: x.slug } : { type: 'song', name: x.name, artist: x.artistName || '', url: ngSongUrl(x.artist, x.slug) };
+      });
+    });
+  };
+  /** כל השירים של אמן: [{type:'song', name, artist, url}] */
+  GK.neginaArtist = function (art) {
+    return reader(NG + '/' + encodeURIComponent('אמן') + '/' + encodeURIComponent(art.slug), 'html').then(function (html) {
+      var doc = new DOMParser().parseFromString(html, 'text/html'), seen = {}, out = [];
+      Array.prototype.forEach.call(doc.querySelectorAll('a[href*="/chords/"]'), function (a) {
+        var h; try { h = decodeURIComponent(a.getAttribute('href')); } catch (e) { return; }
+        var m = /\/chords\/([^\/?#]+)\/([^\/?#]+)/.exec(h);
+        if (!m || m[1] !== art.slug || seen[m[2]]) return;
+        seen[m[2]] = 1;
+        out.push({ type: 'song', name: m[2].replace(/-\d+$/, '').replace(/-/g, ' '), artist: art.name, url: ngSongUrl(m[1], m[2]) });
+      });
+      return out;
+    });
+  };
+
   GK.tab4uSearchUrl = function (q) { return 'https://www.tab4u.com/resultsSimple?tab=songs&q=' + encodeURIComponent(q); };
 
   /** תוכן שהגיע מ-Web Share Target: title/text/url */
