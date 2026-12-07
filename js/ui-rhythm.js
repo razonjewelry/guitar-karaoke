@@ -24,6 +24,14 @@
     return { slots: out, grid: grid };
   }
   GK.rhythmSlots = slotsOf;
+  /** פריטת אצבעות: כל שמינית היא מיתר אחד */
+  function pickSlots(pk) {
+    return { grid: 0.5, slots: pk.pick.map(function (f, i) {
+      var F = GK.PICK[f] || GK.PICK.i;
+      return { label: i % 2 ? 'וְ' : String(i / 2 + 1), num: i % 2 ? -1 : i / 2, dir: 'down', action: 'pick', string: F.s, finger: F.n, accent: i === 0, beat: i * 0.5 };
+    }) };
+  }
+  GK.pickSlots = pickSlots;
 
   function stop() {
     if (!R) return;
@@ -44,20 +52,20 @@
 
   function open(o) {
     close();
-    var pat = o.getPattern(), sl = slotsOf(pat), slots = sl.slots;
+    var pat = o.getPattern(), pk = o.pick || null, sl = pk ? pickSlots(pk) : slotsOf(pat), slots = sl.slots;
     var el = document.createElement('div');
     el.className = 'ry';
     el.innerHTML =
       '<div class="ry-top"><b>🥁 הקצב של ' + esc(o.title || 'השיר') + '</b><button class="btn icon" id="ry-x" aria-label="סגור">✕</button></div>' +
       '<div class="ry-exp" id="ry-exp"></div>' +
-      '<div class="ry-src ' + (pat.source === 'verified' ? 'ok' : '') + '">' + (pat.source === 'verified' ? '✓ פריטה מהמקור של השיר' : pat.source === 'manual' ? 'פריטה שבחרת בעצמך' : '⚠ פריטה מומלצת שמתאימה למשקל. לא נבדקה מול ההקלטה המקורית.') +
-        (pat.source === 'verified' ? '' : ' <a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/results?search_query=' + encodeURIComponent((o.query || o.title || '') + ' שיעור גיטרה פריטה') + '">🎬 שיעור פריטה לשיר ביוטיוב</a>') + '</div>' +
+      (pk ? '<div class="ry-src ok">✓ פריטה שנבדקה מול ' + esc(pk.by || 'שיעור גיטרה של השיר') + '. <a target="_blank" rel="noopener noreferrer" href="' + esc(pk.src) + '">🎬 לצפות בשיעור</a></div>' :       '<div class="ry-src ' + (pat.source === 'verified' ? 'ok' : '') + '">' + (pat.source === 'verified' ? '✓ פריטה מהמקור של השיר' : pat.source === 'manual' ? 'פריטה שבחרת בעצמך' : '⚠ פריטה מומלצת שמתאימה למשקל. לא נבדקה מול ההקלטה המקורית.') +
+        (pat.source === 'verified' ? '' : ' <a target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/results?search_query=' + encodeURIComponent((o.query || o.title || '') + ' שיעור גיטרה פריטה') + '">🎬 שיעור פריטה לשיר ביוטיוב</a>') + '</div>') +
       '<div class="lyrics ry-lyr" id="ry-lyr" hidden></div>' +
       '<div class="ry-hand"><span class="ry-arrow" id="ry-arrow">↓</span><span class="ry-word" id="ry-word">מוכן?</span></div>' +
       '<div class="ry-row" id="ry-row">' + slots.map(function (s, i) {
-        return '<div class="ry-s ' + (s.action ? (s.action === 'muted' ? 'mut' : 'hit') : 'air') + '" data-i="' + i + '"><span class="ry-l">' + s.label + '</span><span class="ry-d">' + (s.action === 'muted' ? '✕' : s.dir === 'down' ? '↓' : '↑') + '</span></div>';
+        return '<div class="ry-s ' + (s.action ? (s.action === 'muted' ? 'mut' : 'hit') : 'air') + '" data-i="' + i + '"><span class="ry-l">' + s.label + '</span><span class="ry-d">' + (s.action === 'pick' ? s.string : s.action === 'muted' ? '✕' : s.dir === 'down' ? '↓' : '↑') + '</span></div>';
       }).join('') + '</div>' +
-      '<div class="ry-leg"><span><i class="h">↓</i> פורטים</span><span><i class="a">↓</i> היד זזה באוויר, בלי לגעת במיתרים</span></div>' +
+      (pk ? '<div class="ry-leg"><span>המספר = איזה מיתר לפרוט (1 = הדק ביותר)</span><span>3 אגודל · 2 אצבע · 1 אמה</span></div>' : '<div class="ry-leg"><span><i class="h">↓</i> פורטים</span><span><i class="a">↓</i> היד זזה באוויר, בלי לגעת במיתרים</span></div>') +
       '<div class="ry-h">שלב</div><div class="ry-btns" id="ry-steps"><button class="btn tog" data-st="1">1 · רק היד וספירה</button><button class="btn tog" data-st="2">2 · עם צליל הפריטה</button><button class="btn tog" data-st="3">3 · עם המילים והאקורדים</button></div>' +
       '<div class="ry-h">מהירות</div><div class="ry-btns" id="ry-speeds">' + SPEEDS.map(function (s, i) { return '<button class="btn tog" data-sp="' + i + '">' + s.t + '</button>'; }).join('') + '</div>' +
       '<div class="ry-act"><button class="play" id="ry-play">▶ התחל</button></div>' +
@@ -70,6 +78,10 @@
       2: 'אותה תנועה בדיוק, אבל עכשיו <b>פורטים רק במשבצות הכחולות</b>. במשבצות האפורות היד ממשיכה לזוז באוויר.',
       3: 'עכשיו עם השיר: <b>כל סיבוב של הספירה הוא אקורד אחד</b>. האקורד המסומן הוא זה שמנגנים עכשיו, והמילים שמתחתיו הן מה ששרים.'
     };
+    if (pk) {
+      EXP[1] = 'בשיר הזה <b>לא פורטים את כל המיתרים יחד</b>. פורטים מיתר אחד בכל ספירה, 8 תווים בסיבוב: <b dir="ltr">3 2 1 2 1 2 3 2</b>. האגודל על מיתר 3, האצבע על מיתר 2, האמה על מיתר 1. קודם רק סופרים ומזיזים אצבעות באוויר.';
+      EXP[2] = 'עכשיו עם צליל: <b>כל משבצת היא מיתר אחד</b>. המספר הגדול מראה איזה מיתר לפרוט עכשיו. היד השמאלית מחזיקה את האקורד כרגיל.' + (pk.note ? ' ' + esc(pk.note) : '');
+    }
     function mark() {
       Array.prototype.forEach.call(el.querySelectorAll('[data-st]'), function (b) { b.classList.toggle('on', +b.getAttribute('data-st') === R.step); });
       Array.prototype.forEach.call(el.querySelectorAll('[data-sp]'), function (b) { b.classList.toggle('on', +b.getAttribute('data-sp') === R.sp); });
@@ -101,7 +113,8 @@
             GK.sound.click(at, 'beat', s.num === 0);
             if (speak) (function (w, d) { setTimeout(function () { if (R && R.playing) say(w); }, Math.max(0, d)); })(NUM[s.num] || '', (at - ctx.currentTime) * 1000 - 120);
           }
-          if (R.step >= 2 && s.action) GK.sound.guitar(at, chordAt(Math.floor(next / slots.length)), s.action, s.accent);
+          if (R.step >= 2 && s.action === 'pick') GK.sound.pick(at, chordAt(Math.floor(next / slots.length)), s.string, s.accent);
+          else if (R.step >= 2 && s.action) GK.sound.guitar(at, chordAt(Math.floor(next / slots.length)), s.action, s.accent);
           next++;
         }
       }
@@ -116,9 +129,9 @@
           Array.prototype.forEach.call(el.querySelectorAll('.ry-s'), function (x, j) { x.classList.toggle('on', j === i); });
           if (R.step === 3 && i === 0) { R.k = (k0 + Math.floor(k / slots.length)) % nSteps; lyr(R.k); }
           var a = q('#ry-arrow'), w = q('#ry-word'), hit = R.step >= 2 && !!s.action;
-          a.textContent = s.dir === 'down' ? '↓' : '↑';
+          a.textContent = s.action === 'pick' ? s.string : s.dir === 'down' ? '↓' : '↑';
           a.className = 'ry-arrow ' + (R.step === 1 ? 'air' : hit ? 'hit' : 'air');
-          w.textContent = s.label + ' · ' + (s.dir === 'down' ? 'למטה' : 'למעלה') + (R.step >= 2 ? (hit ? ' · פרוט!' : ' · באוויר') : '');
+          w.textContent = s.action === 'pick' ? s.label + ' · ' + s.finger + ' · מיתר ' + s.string : s.label + ' · ' + (s.dir === 'down' ? 'למטה' : 'למעלה') + (R.step >= 2 ? (hit ? ' · פרוט!' : ' · באוויר') : '');
         }
         R.raf = requestAnimationFrame(tick);
       })();

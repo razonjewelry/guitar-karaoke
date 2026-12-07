@@ -91,6 +91,14 @@
       });
       scratch(t, up ? 3200 : 450, up ? 0.03 : 0.07, (up ? 0.07 : 0.11) * (accent ? 1.3 : 1));
     },
+    /** פריטת מיתר בודד מתוך האקורד (מיתר 1 = הדק ביותר). אם המיתר לא מנוגן באקורד, לוקחים את הקרוב אליו. */
+    pick: function (t, chord, string, accent) {
+      if (!ctx) return;
+      var notes = chordNotes(chord), i = 6 - string, d;
+      for (d = 0; d < 6 && notes.length; d++) { if (notes[i + d] != null) { i = i + d; break; } if (notes[i - d] != null) { i = i - d; break; } }
+      if (notes[i] == null) return;
+      GK.sound.note(t, notes[i], accent ? 0.34 : 0.26);
+    },
     /** תו בודד של גיטרה מסונתזת (מספר MIDI) */
     note: function (t, midi, vol) {
       if (!ctx) return;
