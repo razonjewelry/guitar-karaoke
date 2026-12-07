@@ -3,7 +3,7 @@
   var GK = (window.GK = window.GK || {});
 
   function show(id) {
-    ['v-library', 'v-player', 'v-editor', 'v-find', 'v-learn', 'v-course'].forEach(function (v) {
+    ['v-library', 'v-player', 'v-editor', 'v-find', 'v-learn', 'v-course', 'v-chords'].forEach(function (v) {
       document.getElementById(v).hidden = v !== id;
     });
   }
@@ -24,6 +24,10 @@
       GK.ui.player.close(); GK.ui.learn.close();
       show('v-course');
       GK.ui.course.open(m[1] ? decodeURIComponent(m[1]) : '');
+    } else if (h === '#/chords') {
+      GK.ui.player.close(); GK.ui.learn.close(); GK.ui.course.close();
+      show('v-chords');
+      GK.ui.chords.render();
     } else if (h === '#/learn') {
       GK.ui.player.close(); GK.ui.course.close();
       show('v-learn');
