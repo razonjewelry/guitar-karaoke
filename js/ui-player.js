@@ -92,6 +92,7 @@
     S.lvl.style.width = pct.toFixed(0) + '%';
   }
 
+  var VIEWS_OK = ['full', 'stage'];             // רק שני מצבים: רגיל ובמה. "אקורדים בלבד" ו"מילים בלבד" הוסרו כי הם העלימו חצי מהשיר בלחיצה אחת
   var LARR = { down: '↓', up: '↑', muted: '✕' };
   /** פס הפריטה (עם קו נע בהדגמה) ודיאגרמה גדולה של האקורד הנוכחי והבא */
   function liveDraw() {
@@ -537,7 +538,8 @@
     q('#p-tr-up').addEventListener('click', function () { setTranspose(tp0 + 1); });
     q('#p-tr').addEventListener('click', function () { if (tp0) setTranspose(0); });
     // מצב תצוגה: מלא / אקורדים גדולים בלי מילים / מילים בלבד (לזמר)
-    var VIEWS = ['full', 'stage', 'chords', 'words'], VLAB = { full: '👁 אקורדים ומילים', stage: '🎬 מצב במה', chords: '🎸 אקורדים בלבד', words: '🎤 מילים בלבד' };
+    if (VIEWS_OK.indexOf(S.set.view) < 0) { S.set.view = 'full'; GK.store.setSetting('view', 'full'); }
+    var VIEWS = VIEWS_OK, VLAB = { full: '👁 אקורדים ומילים', stage: '🎬 מצב במה', chords: '🎸 אקורדים בלבד', words: '🎤 מילים בלבד' };
     function viewApply() { var v = S.set.view || 'full'; S.lyr.classList.toggle('v-chords', v === 'chords'); S.lyr.classList.toggle('v-words', v === 'words'); S.lyr.classList.toggle('v-stage', v === 'stage'); S.root.classList.toggle('stage', v === 'stage'); q('#p-view').textContent = VLAB[v] || VLAB.full; }
     q('#p-view').addEventListener('click', function () { S.set.view = VIEWS[(VIEWS.indexOf(S.set.view || 'full') + 1) % VIEWS.length]; GK.store.setSetting('view', S.set.view); viewApply(); });
     viewApply();
@@ -555,7 +557,15 @@
       stopDemo(); if (S.listening) stopListen(); if (S.coach) S.coach.stop();
       var pat = S.coach.getPattern();
       GK.ui.rhythm.open({ title: song.title, getPattern: function () { return S.coach.getPattern(); }, getBpm: function () { return S.coach.getBpm(); },
-        pulse: (GK.pat.meterOf(pat).pulse || 1), chord: function () { var c = S.steps[Math.min(S.idx, S.steps.length - 1)]; return c ? c.chord : 'Em'; } });
+        pulse: (GK.pat.meterOf(pat).pulse || 1),
+        startStep: function () { return S.idx >= S.steps.length ? 0 : S.idx; }, stepCount: function () { return S.steps.length; },
+        stepInfo: function (k) {
+          var st = S.steps[k]; if (!st) return null;
+          var mk = function (l) { return l ? l.segs.map(function (sg) { return { c: sg.c || '', t: sg.parts ? sg.parts.map(function (p) { return p.t; }).join('') : (sg.t || '') }; }) : null; };
+          var nl = null; for (var j = st.line + 1; j < song.lines.length && !nl; j++) if (song.lines[j].segs && song.lines[j].segs.length) nl = song.lines[j];
+          return { chord: st.chord, seg: st.seg, segs: mk(song.lines[st.line]), next: mk(nl), dir: GK.songDir(song) };
+        },
+        chord: function () { var c = S.steps[Math.min(S.idx, S.steps.length - 1)]; return c ? c.chord : 'Em'; } });
     });
     // הקשת קצב: מקישים יחד עם השיר (4 הקשות ומעלה) והמהירות נקבעת לפי ההקשות
     var taps = [];

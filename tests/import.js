@@ -111,7 +111,7 @@ ok(GK.parseSong(r6.song).lines[0].segs[0].c === 'Am' || GK.parseSong(r6.song).li
 {
   const r = GK.rhythmSlots({ beatsPerBar: 4, steps: [{ beat: 0, action: 'down', accent: true }, { beat: 1, action: 'down' }, { beat: 1.5, action: 'up' }, { beat: 2.5, action: 'up' }, { beat: 3, action: 'down' }, { beat: 3.5, action: 'up' }] });
   ok(r.slots.length === 8, 'שמונה משבצות ב-4/4');
-  ok(r.slots.map((s) => s.label).join(' ') === '1 ו 2 ו 3 ו 4 ו', 'ספירה: ' + r.slots.map((s) => s.label).join(' '));
+  ok(r.slots.map((s) => s.label).join(' ') === '1 וְ 2 וְ 3 וְ 4 וְ', 'ספירה: ' + r.slots.map((s) => s.label).join(' '));
   ok(r.slots.map((s) => s.dir[0]).join('') === 'dudududu', 'היד מתחלפת למטה-למעלה');
   ok(r.slots.map((s) => (s.action ? 1 : 0)).join('') === '10110111', 'פורטים רק במשבצות של הדפוס');
 }
