@@ -394,10 +394,30 @@
       clearTimeout(timer);
       return wpPage(u).then(function (r) {
         if (r) return r;
-        throw new Error('האתר לא מאפשר קריאה ישירה מהאפליקציה. פתח אותו, העתק את הטקסט והדבק בשלב 2.');
+        return readerPage(u);
       });
     });
   };
+  /**
+   * אתר שלא מאפשר קריאה ישירה מדפדפן (CORS): מביאים את הדף הציבורי דרך שירות קריאה (r.jina.ai), דף אחד שהמשתמש בחר.
+   * אם האקורדים הם אלמנטים בדף — לוקחים את המיקום המדויק שלהם; אחרת את הטקסט כמו שהוא.
+   */
+  function readerPage(u) {
+    var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 30000);
+    return fetch('https://r.jina.ai/' + u.href, { headers: { 'X-Return-Format': 'html' }, signal: ctl.signal }).then(function (res) {
+      clearTimeout(timer);
+      if (!res.ok) throw new Error('x');
+      return res.text();
+    }).then(function (html) {
+      var pg = pageFromHtml(html), exact = GK.htmlToSongText(html);
+      if (exact) pg.text = exact;
+      if (!/[A-G]/.test(pg.text || '')) throw new Error('x');
+      return pg;
+    }).catch(function () {
+      clearTimeout(timer);
+      throw new Error('לא הצלחתי לקרוא את הדף הזה. פתח אותו, העתק את הטקסט והדבק בשלב 2.');
+    });
+  }
 
   // ───── ספריית שירים באנגלית (קבצי ChordPro פתוחים ב-GitHub, נטענים דרך jsDelivr שמאפשר קריאה מדפדפן) ─────
   GK.LIB_SOURCES = [

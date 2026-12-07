@@ -23,7 +23,7 @@
         '<div class="note">הייבוא האוטומטי מ-Tab4U <b>לא פעיל</b>: האתר לא מאפשר לאפליקציה לקרוא אותו, ואנחנו לא עוקפים הגנות. ' +
         'בחר שיר באתר, סמן והעתק את העמוד עם האקורדים (או השתמש ב"שתף" ← האפליקציה, אם הותקנה על המסך הראשי).</div></div>' +
         '<div class="f-step"><b>או: הדבק קישור לדף שיר</b><div class="f-search"><input class="search" id="f-url" type="url" dir="ltr" placeholder="https://…">' +
-        '<button class="btn" id="f-fetch">🔗 הבא מהקישור</button></div><div class="note">עובד רק באתרים שמאפשרים קריאה (למשל אתרי וורדפרס). Tab4U לא מאפשר — שם מעתיקים ומדביקים. אם יש בדף קישור ליוטיוב, הוא נשמר עם השיר.</div></div>' +
+        '<button class="btn" id="f-fetch">🔗 הבא מהקישור</button></div><div class="note">מדביקים קישור לדף של שיר, והאפליקציה מביאה ממנו את המילים והאקורדים. Tab4U ונגנו לא נקראים כך — שם מעתיקים ומדביקים. אם יש בדף קישור ליוטיוב, הוא נשמר עם השיר.</div></div>' +
         '<div class="f-step"><b>📚 ספרייה פתוחה באנגלית</b><div class="f-search"><input class="search" id="f-lq" type="search" placeholder="חפש בספרייה (למשל Amazing, Silent, Abide)" dir="ltr"></div>' +
         '<div class="f-lib" id="f-lib"><span class="note">טוען רשימה…</span></div>' +
         '<div class="note">שירי חג ומזמורים שפורסמו בקבצי ChordPro פתוחים. לחץ על שיר כדי לראות תצוגה מקדימה ולשמור.</div></div>' +
@@ -120,6 +120,22 @@
       });
       q('#f-save').addEventListener('click', function () { save(false); });
       q('#f-edit').addEventListener('click', function () { save(true); });
+      // שיתוף של קישור בלבד (כך דפדפן בטלפון משתף דף): מביאים את הדף, ואם זוהו 3+ אקורדים שומרים ופותחים
+      var shUrl = share && /https?:\/\/\S+/.exec([share.url, share.text, share.title].join(' '));
+      var shOnlyLink = shUrl && !/\[[A-G]|\n/.test(share.text || '');
+      function autoLink(url) {
+        q('#f-url').value = url;
+        GK.toast('⏳ מביא את השיר מהקישור…');
+        GK.importLink(url).then(function (r) {
+          q('#f-txt').value = r.text; vid = r.video || '';
+          if (r.title && !q('#f-title').value) q('#f-title').value = r.title.replace(/\s+[-–—]\s+.*$/, '');
+          preview();
+          var sg = cur && GK.parseSong(cur.song);
+          if (sg && sg.chords.length >= 3) { GK.toast('✓ השיר נקלט ונשמר'); setTimeout(function () { save(false); }, 400); }
+          else GK.toast('הדף נקרא, אבל לא זוהו בו מספיק אקורדים — בדוק את התצוגה המקדימה');
+        }, function (e) { GK.toast(e.message); });
+      }
+      if (shOnlyLink) { autoLink(shUrl[0]); return; }
       if (share && (share.text || share.title)) {
         var sh = GK.shareToText(share);
         q('#f-txt').value = sh.text || sh.title;
