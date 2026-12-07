@@ -387,3 +387,14 @@ details code { background: var(--panel2); padding: 1px 6px; border-radius: 6px; 
 .lv-leg i { font-style: normal; font-weight: 900; } .lv-leg .d { color: #4da3ff; } .lv-leg .m { color: #ff5a5a; }
 .stage .status, .stage #p-coachbox, .stage #p-riffbox, .stage .p-info, .stage .nownext { display: none !important; }
 .stage .p-tools { order: 5; position: fixed; left: 0; right: 0; bottom: 70px; z-index: 11; }
+
+/* מסך נקי: המילים והאקורדים תופסים את רוב המסך. הכלים נפתחים כחלונית מעל, ולא דוחפים את המילים למטה. */
+#v-player .p-tools { position: fixed; left: 0; right: 0; bottom: 70px; z-index: 11; max-height: 46vh; overflow-y: auto; border-top: 1px solid var(--line); box-shadow: 0 -8px 24px rgba(0,0,0,.5); border-radius: 16px 16px 0 0; }
+#v-player:not(.more) #p-coachbox, #v-player:not(.more) #p-riffbox, #v-player:not(.more) .chordbar, #v-player:not(.more) .p-known { display: none; }
+#v-player.more:not(.stage) #p-coachbox, #v-player.more:not(.stage) #p-riffbox { max-height: 30vh; overflow-y: auto; }
+.p-info small { display: none; }
+.p-info { margin: 0; border-radius: 0; padding: 4px 12px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.p-video iframe { max-height: 24vh; width: auto; max-width: 100%; margin: 0 auto; display: block; }
+#v-player:not(.stage) .p-live { padding: 2px 12px; }
+#v-player:not(.stage) .lv-strip { height: 50px; }
+#v-player:not(.stage) .lv-cur .cd { width: 44px; } #v-player:not(.stage) .lv-nx .cd { width: 30px; }

@@ -406,7 +406,7 @@
       '<button class="btn" id="p-hear" aria-label="שמע איך הפריטה נשמעת">🔊 שמע פריטה</button><button class="btn" id="p-vid" aria-label="השיר המקורי ביוטיוב">🎬 שיר מקורי</button>' +
       '<button class="btn tog" id="p-full" aria-label="מצב דפוס"></button><button class="btn tog" id="p-sens" aria-label="רגישות המיקרופון"></button><button class="btn tog" id="p-font" aria-label="גודל גופן">Aa</button>' +
       '<span class="pill" dir="ltr"><button id="p-tr-dn" aria-label="הורד חצי טון">−</button><span id="p-tr">טרנספוז ' + (tp0 > 0 ? '+' : '') + tp0 + '</span><button id="p-tr-up" aria-label="העלה חצי טון">＋</button></span>' +
-      '<button class="btn tog" id="p-view" aria-label="מצב תצוגה"></button>' +
+      '<button class="btn tog" id="p-view" aria-label="מצב תצוגה"></button><button class="btn" id="p-tap" aria-label="הקש את הקצב של השיר">👆 הקש קצב</button>' +
       '<span class="pill" dir="ltr"><button id="p-capo-dn" aria-label="קאפו פחות">−</button><span id="p-capo">קאפו ' + capoNow + '</span><button id="p-capo-up" aria-label="קאפו יותר">＋</button></span>' +
       '<span class="cnt" id="p-cnt">פריטות: 0</span><i class="lvl" title="עוצמת המיקרופון"><b id="p-lvl"></b></i></div>' +
       '<div class="p-video" id="p-video" hidden></div>' +
@@ -539,7 +539,23 @@
     function viewApply() { var v = S.set.view || 'full'; S.lyr.classList.toggle('v-chords', v === 'chords'); S.lyr.classList.toggle('v-words', v === 'words'); S.lyr.classList.toggle('v-stage', v === 'stage'); S.root.classList.toggle('stage', v === 'stage'); q('#p-view').textContent = VLAB[v] || VLAB.full; }
     q('#p-view').addEventListener('click', function () { S.set.view = VIEWS[(VIEWS.indexOf(S.set.view || 'full') + 1) % VIEWS.length]; GK.store.setSetting('view', S.set.view); viewApply(); });
     viewApply();
-    q('#p-more').addEventListener('click', function () { var t = q('#p-tools'); t.hidden = !t.hidden; q('#p-more').classList.toggle('on', !t.hidden); });
+    q('#p-more').addEventListener('click', function () { var t = q('#p-tools'); t.hidden = !t.hidden; q('#p-more').classList.toggle('on', !t.hidden); root.classList.toggle('more', !t.hidden); });
+    // הקשת קצב: מקישים יחד עם השיר (4 הקשות ומעלה) והמהירות נקבעת לפי ההקשות
+    var taps = [];
+    q('#p-tap').addEventListener('click', function () {
+      var now = performance.now();
+      if (taps.length && now - taps[taps.length - 1] > 2500) taps = [];
+      taps.push(now);
+      if (taps.length < 4) { q('#p-tap').textContent = '👆 עוד ' + (4 - taps.length); return; }
+      var d = []; for (var i = 1; i < taps.length; i++) d.push(taps[i] - taps[i - 1]);
+      d.sort(function (a, b) { return a - b; });
+      var bpm = Math.max(40, Math.min(200, Math.round(60000 / d[d.length >> 1])));
+      if (S.coach && S.coach.setBpm) S.coach.setBpm(bpm);
+      GK.store.setSongPref(S.song.id, 'bpm', bpm);
+      q('#p-tap').textContent = '👆 ' + bpm + ' BPM';
+      if (taps.length > 8) taps = taps.slice(-8);
+    });
+
     q('#p-restart').addEventListener('click', function () {
       if (S.coach) S.coach.stop();
       S.matcher.reset(false); S.lastAdv = -1e9;
