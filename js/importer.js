@@ -477,6 +477,54 @@
   };
 
   /** כתובת חיפוש ב-Tab4U (נפתחת בלשונית חדשה על ידי המשתמש; האפליקציה לא קוראת את האתר) */
+  // ───── שירים בעברית מ"תווים לכולם": הממשק הציבורי הרשמי של וורדפרס (/wp-json), סוג תוכן chords. השירים שם כבר בפורמט [Am]מילה. ─────
+  var HE_API = 'https://tavimlekulam.co.il/wp-json/wp/v2/';
+  var heCache = null;
+  function heText(s) { var d = document.createElement('textarea'); d.innerHTML = s || ''; return d.value; }
+  /** רשימת כל השירים: [{id, title, artist}] */
+  GK.heIndex = function () {
+    if (heCache) return Promise.resolve(heCache);
+    var j = function (u) { return fetch(HE_API + u).then(function (r) { return r.ok ? r.json() : []; }, function () { return []; }); };
+    function pages(base, page, acc) {
+      return fetch(HE_API + base + '&per_page=100&page=' + page).then(function (r) {
+        if (!r.ok) return acc;
+        var tot = parseInt(r.headers.get('X-WP-TotalPages') || '1', 10);
+        return r.json().then(function (a) { acc = acc.concat(a); return page < tot && page < 30 ? pages(base, page + 1, acc) : acc; });
+      }, function () { return acc; });
+    }
+    return Promise.all([pages('chords?_fields=id,title,artist', 1, []), pages('artist?_fields=id,name', 1, [])]).then(function (r) {
+      var names = {};
+      r[1].forEach(function (a) { names[a.id] = heText(a.name); });
+      var items = r[0].map(function (p) { return { id: p.id, title: heText(p.title && p.title.rendered), artist: (p.artist || []).map(function (i) { return names[i] || ''; }).filter(Boolean).join(', ') }; });
+      items.sort(function (a, b) { return a.title < b.title ? -1 : 1; });
+      if (items.length) heCache = items;
+      return items;
+    });
+  };
+  /** תוכן שיר מה-API -> טקסט שיר בפורמט האפליקציה. כותרת קטע ("פזמון:") הופכת ל-{section}. */
+  GK.heToSong = function (html, title, artist) {
+    var doc = new DOMParser().parseFromString(html || '', 'text/html'), out = ['{title: ' + title + '}'];
+    if (artist) out.push('{artist: ' + artist + '}');
+    doc.querySelectorAll('br').forEach(function (b) { b.replaceWith('\n'); });
+    Array.prototype.forEach.call(doc.body.children, function (p) {
+      var lines = p.textContent.split('\n').map(function (l) { return l.replace(/[←→]/g, '').replace(/\s+/g, ' ').trim(); }).filter(Boolean);
+      if (!lines.length) return;
+      out.push('');
+      lines.forEach(function (l, i) {
+        if (i === 0 && /^[^\[\]]{1,24}:$/.test(l)) out.push('{section: ' + l.slice(0, -1).trim() + '}');
+        else out.push(l);
+      });
+    });
+    out.push('', '{note: מקור: תווים לכולם (tavimlekulam.co.il)}');
+    return out.join('\n');
+  };
+  GK.heFetch = function (item) {
+    return fetch(HE_API + 'chords/' + item.id + '?_fields=title,content').then(function (r) {
+      if (!r.ok) throw new Error('השיר לא נטען (' + r.status + ')');
+      return r.json();
+    }).then(function (d) { return GK.heToSong(d.content && d.content.rendered, item.title, item.artist); });
+  };
+
   GK.tab4uSearchUrl = function (q) { return 'https://www.tab4u.com/resultsSimple?tab=songs&q=' + encodeURIComponent(q); };
 
   /** תוכן שהגיע מ-Web Share Target: title/text/url */

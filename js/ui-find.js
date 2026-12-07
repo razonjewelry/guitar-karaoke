@@ -18,6 +18,9 @@
         '<header class="p-top"><a class="btn icon" href="#/" aria-label="חזרה">→</a>' +
         '<div class="p-title"><h1>🎸 חיפוש והוספת שירים</h1><small>חיפוש ב-Tab4U ← הדבקה ← שמירה</small></div></header>' +
         '<div class="e-body">' +
+        '<div class="f-step"><b>🇮🇱 שירים בעברית</b> <small id="f-hecount"></small><div class="f-search"><input class="search" id="f-heq" type="search" placeholder="חפש שיר או אמן" autocomplete="off"></div>' +
+        '<div class="f-lib" id="f-he"><span class="note">טוען רשימה…</span></div>' +
+        '<div class="note">לחיצה על שיר מוסיפה אותו לספרייה שלך עם המילים והאקורדים ופותחת אותו. המקור: האתר "תווים לכולם".</div></div>' +
         '<div class="f-step"><b>1. חפש שיר</b><div class="f-search"><input class="search" id="f-q" type="search" placeholder="שם שיר או אמן" autocomplete="off">' +
         '<button class="btn gold" id="f-open">פתח ב-Tab4U ↗</button></div>' +
         '<div class="note">הייבוא האוטומטי מ-Tab4U <b>לא פעיל</b>: האתר לא מאפשר לאפליקציה לקרוא אותו, ואנחנו לא עוקפים הגנות. ' +
@@ -90,6 +93,32 @@
         var list = items.filter(function (x) { return !t || x.name.toLowerCase().indexOf(t) >= 0; }).slice(0, 40);
         box.innerHTML = list.length ? list.map(function (x, i) { return '<button class="btn" data-li="' + items.indexOf(x) + '" dir="ltr">' + esc(x.name) + '</button>'; }).join('') : '<span class="note">לא נמצא שיר כזה בספרייה</span>';
       }
+      // שירים בעברית (תווים לכולם): רשימה עם חיפוש, לחיצה = תצוגה מקדימה ושמירה
+      var heItems = [];
+      function renderHe(term) {
+        var t = (term || '').trim(), box = q('#f-he');
+        var list = heItems.filter(function (x) { return !t || (x.title + ' ' + x.artist).indexOf(t) >= 0; }).slice(0, 80);
+        box.innerHTML = list.length ? list.map(function (x) { return '<button class="btn" data-he="' + heItems.indexOf(x) + '">' + esc(x.title) + (x.artist ? ' <small>· ' + esc(x.artist) + '</small>' : '') + '</button>'; }).join('') : '<span class="note">לא נמצא שיר כזה</span>';
+      }
+      GK.heIndex().then(function (items) {
+        heItems = items;
+        if (!items.length) { q('#f-he').innerHTML = '<span class="note">הרשימה לא זמינה כרגע (אין חיבור?)</span>'; return; }
+        q('#f-hecount').textContent = items.length + ' שירים';
+        renderHe('');
+      });
+      q('#f-heq').addEventListener('input', function () { renderHe(q('#f-heq').value); });
+      q('#f-he').addEventListener('click', function (e) {
+        var b = e.target.closest ? e.target.closest('[data-he]') : null; if (!b) return;
+        var it = heItems[+b.getAttribute('data-he')];
+        GK.toast('⏳ טוען…');
+        GK.heFetch(it).then(function (txt) {
+          var song = GK.parseSong(txt);
+          if (!song.chords.length) { GK.toast('בשיר הזה לא נמצאו אקורדים'); return; }
+          cur = { song: txt, warnings: [], stats: { merged: 0 } };
+          GK.toast('✓ השיר נקלט ונשמר');
+          save(false);
+        }, function (err) { GK.toast(err.message || 'הטעינה נכשלה'); });
+      });
       var libItems = [];
       GK.libIndex().then(function (items) {
         libItems = items;
