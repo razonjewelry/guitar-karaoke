@@ -364,6 +364,7 @@
   function close() {
     if (!S) return;
     stopDemo();
+    if (GK.ui.rhythm) GK.ui.rhythm.close();
     if (GK.ui.riff) GK.ui.riff.stop();
     if (S.audio) S.audio.pause();
     GK.chroma.setCapo(0);
@@ -398,6 +399,7 @@
       '<details class="p-coach" id="p-riffbox"><summary><span>🎼 ריף בטאבים ▾</span></summary><div id="p-riff"></div></details>' +
       '<div class="p-live" id="p-live"><div class="lv-strip" id="lv-strip"></div><div class="lv-chord" id="lv-chord"></div><div class="lv-leg"><span><i class="d">↓</i> מטה</span><span><i class="d">↑</i> מעלה</span><span><i class="m">✕</i> חסימה</span></div></div>' +
       '<div class="p-info" id="p-info" hidden></div>' +
+      '<button class="p-ry" id="p-ry">🥁 למד את הקצב של השיר</button>' +
       '<div class="nownext" hidden><b id="p-now">—</b><b id="p-next">—</b></div>' +
       '<details class="p-coach" id="p-coachbox"><summary><span>🥁 מאמן פריטה ▾</span><span class="co-mini" id="p-mini" dir="ltr"></span></summary><div id="p-coach"></div></details>' +
       '<div class="status"><span class="step" id="p-step">0/' + steps.length + '</span><span class="hint" id="p-hint"></span><span class="heard" id="p-heard">🎤 —</span></div>' +
@@ -548,6 +550,13 @@
       b.addEventListener('click', function () { on = !on; GK.store.setSongPref(song.id, 'fav', on ? 1 : 0); draw(); GK.toast(on ? '⭐ נוסף למועדפים' : 'הוסר מהמועדפים'); });
       draw();
     })();
+    // "למד את הקצב": מסך פשוט בלי מספרי BPM
+    q('#p-ry').addEventListener('click', function () {
+      stopDemo(); if (S.listening) stopListen(); if (S.coach) S.coach.stop();
+      var pat = S.coach.getPattern();
+      GK.ui.rhythm.open({ title: song.title, getPattern: function () { return S.coach.getPattern(); }, getBpm: function () { return S.coach.getBpm(); },
+        pulse: (GK.pat.meterOf(pat).pulse || 1), chord: function () { var c = S.steps[Math.min(S.idx, S.steps.length - 1)]; return c ? c.chord : 'Em'; } });
+    });
     // הקשת קצב: מקישים יחד עם השיר (4 הקשות ומעלה) והמהירות נקבעת לפי ההקשות
     var taps = [];
     q('#p-tap').addEventListener('click', function () {

@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.join(__dirname, '..');
 const sb = { console, Math }; sb.window = sb; vm.createContext(sb);
-['js/util.js', 'js/chords-db.js', 'js/parser.js', 'js/fft.js', 'js/chroma.js', 'js/importer.js', 'js/ui-riff.js'].forEach((f) => vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), sb, { filename: f }));
+['js/util.js', 'js/chords-db.js', 'js/parser.js', 'js/fft.js', 'js/chroma.js', 'js/importer.js', 'js/ui-riff.js', 'js/ui-rhythm.js'].forEach((f) => vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), sb, { filename: f }));
 const GK = sb.GK; let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL:', m); } };
 
@@ -106,6 +106,14 @@ ok(GK.parseSong(r6.song).lines[0].segs[0].c === 'Am' || GK.parseSong(r6.song).li
   const two = ['e|--12--|', 'B|------|', 'G|------|', 'D|------|', 'A|------|', 'E|------|'];
   ok(GK.parseTab(two.join('\n'), 6).events[0].notes[0].f === 12, 'סריג דו-ספרתי');
   ok(GK.parseTab('שלום עולם', 6).events.length === 0, 'טקסט רגיל לא נחשב טאב');
+}
+// למד את הקצב: משבצות היד
+{
+  const r = GK.rhythmSlots({ beatsPerBar: 4, steps: [{ beat: 0, action: 'down', accent: true }, { beat: 1, action: 'down' }, { beat: 1.5, action: 'up' }, { beat: 2.5, action: 'up' }, { beat: 3, action: 'down' }, { beat: 3.5, action: 'up' }] });
+  ok(r.slots.length === 8, 'שמונה משבצות ב-4/4');
+  ok(r.slots.map((s) => s.label).join(' ') === '1 ו 2 ו 3 ו 4 ו', 'ספירה: ' + r.slots.map((s) => s.label).join(' '));
+  ok(r.slots.map((s) => s.dir[0]).join('') === 'dudududu', 'היד מתחלפת למטה-למעלה');
+  ok(r.slots.map((s) => (s.action ? 1 : 0)).join('') === '10110111', 'פורטים רק במשבצות של הדפוס');
 }
 // כתובת חיפוש
 ok(GK.tab4uSearchUrl('אמן שיר').startsWith('https://www.tab4u.com/resultsSimple?tab=songs&q=%D7'), 'כתובת חיפוש Tab4U');
