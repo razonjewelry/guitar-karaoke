@@ -18,7 +18,7 @@
         '<header class="p-top"><a class="btn icon" href="#/" aria-label="חזרה">→</a>' +
         '<div class="p-title"><h1>🎸 חיפוש והוספת שירים</h1><small>מחפשים, לוחצים על שיר, והוא נכנס</small></div></header>' +
         '<div class="e-body">' +
-        '<label class="f-easy"><input type="checkbox" id="f-easy"' + (GK.store.settings().easyImport ? ' checked' : '') + '> <b>אקורדים בגרסה קלה</b> <small>(רק אקורדים בסיסיים: Fmaj7 נהיה F, אקורד עם בס אחר נהיה האקורד הרגיל)</small></label>' +
+        '<label class="f-easy"><input type="checkbox" id="f-easy"' + (GK.store.settings().easyImport ? ' checked' : '') + '> <b>אקורדים בגרסה קלה</b> <small>(אקורדים בסיסיים, ואם צריך קאפו שהופך ברה לאקורדים פתוחים. הצלילים נשארים כמו בשיר)</small></label>' +
         '<div class="f-step"><b>🇮🇱 חיפוש שיר בעברית</b><div class="f-search"><input class="search" id="f-ngq" type="search" placeholder="שם שיר או שם אמן" autocomplete="off">' +
         '<button class="btn gold" id="f-nggo">🔍 חפש</button></div><div class="f-lib" id="f-ngres"></div></div>' +
         '<details class="f-more"><summary>עוד דרכים להוסיף שיר ▾</summary>' +
@@ -56,9 +56,9 @@
       }
       function save(edit) {
         if (!cur) return;
-        var id = GK.store.newId(), easy = q('#f-easy') && q('#f-easy').checked;
-        if (!GK.store.saveUser(id, easy ? GK.easyText(cur.song) : cur.song)) { GK.toast('השמירה נכשלה (אין מקום באחסון)'); return; }
-        GK.toast('השיר נשמר בספרייה');
+        var id = GK.store.newId(), easy = q('#f-easy') && q('#f-easy').checked, plan = easy ? GK.easyPlan(cur.song) : null;
+        if (!GK.store.saveUser(id, plan ? plan.text : cur.song)) { GK.toast('השמירה נכשלה (אין מקום באחסון)'); return; }
+        GK.toast(plan && plan.capo ? 'השיר נשמר בגרסה קלה: קאפו ' + plan.capo : 'השיר נשמר בספרייה');
         location.hash = (edit ? '#/edit/' : '#/song/') + encodeURIComponent(id);
       }
       q('#f-easy').addEventListener('change', function () { GK.store.setSetting('easyImport', q('#f-easy').checked); });

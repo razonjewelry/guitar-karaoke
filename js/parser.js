@@ -109,6 +109,35 @@
     return String(text).replace(/\[([A-G][^\]]*)\]/g, function (all, c) { return '[' + GK.easyChord(c) + ']'; });
   };
 
+  /** כמה קשה לאקורד (0 = פתוח וקל, 2 = ברה קטן כמו F, 3-4 = ברה מלא). לפי שם האקורד אחרי הפישוט. */
+  var HARD = { C: 0, D: 0, E: 0, G: 0, A: 0, F: 2, B: 3, Am: 0, Dm: 0, Em: 0, Bm: 3, Gm: 3 };
+  function chordCost(name) { var c = HARD[name]; return c === undefined ? 4 : c; }
+  /**
+   * גרסה קלה מלאה: אקורדים פשוטים + קאפו שמחליף ברה באקורדים פתוחים. הצלילים זהים לשיר המקורי.
+   * מחזיר {text, capo, cost, before}. cost = סכום הקושי לפי כמה פעמים כל אקורד מופיע; before = לפני הקאפו.
+   * אם כבר יש {capo: N} בטקסט, קודם מחזירים לצלילים האמיתיים ומחשבים מחדש.
+   */
+  GK.easyPlan = function (text) {
+    text = String(text);
+    var had = /^\{capo:\s*(\d+)\s*\}\s*$/mi.exec(text);
+    if (had) text = text.replace(/^\{capo:\s*\d+\s*\}\s*\n?/mi, '');
+    var sounding = had ? GK.transposeText(text, parseInt(had[1], 10)) : text;
+    var simple = GK.easyText(sounding), toks = simple.match(/\[[A-G][^\]]*\]/g) || [], best = null, c0 = null;
+    for (var c = 0; c <= 7; c++) {
+      var cost = 0;
+      toks.forEach(function (t) { cost += chordCost(GK.easyChord(GK.transposeText(t, -c).slice(1, -1))); });
+      var score = cost + c * 0.15 * toks.length;
+      if (c === 0) c0 = cost;
+      if (!best || score < best.score - 1e-9) best = { capo: c, cost: cost, score: score };
+    }
+    var out = best.capo ? GK.transposeText(simple, -best.capo) : simple;
+    if (best.capo) {
+      var note = '{capo: ' + best.capo + '}\n';
+      out = /^\{artist:[^\n]*\}\s*$/m.test(out) ? out.replace(/^(\{artist:[^\n]*\}\s*\n)/m, '$1' + note) : /^\{title:[^\n]*\}\s*$/m.test(out) ? out.replace(/^(\{title:[^\n]*\}\s*\n)/m, '$1' + note) : note + out;
+    }
+    return { text: out, capo: best.capo, cost: best.cost, before: c0 };
+  };
+
   /** מפרסר טקסט שיר שלם לאובייקט שיר. meta: {id, builtin} */
   GK.parseSong = function (text, meta) {
     meta = meta || {};

@@ -121,6 +121,18 @@ ok(GK.parseSong(r6.song).lines[0].segs[0].c === 'Am' || GK.parseSong(r6.song).li
   Object.keys(t).forEach((k) => ok(GK.easyChord(k) === t[k], 'אקורד קל ' + k + ' -> ' + GK.easyChord(k) + ' (מצופה ' + t[k] + ')'));
   ok(GK.easyText('[Fmaj7]שלום [C/G]עולם {note: [x]}') === '[F]שלום [C]עולם {note: [x]}', 'easyText מחליף רק אקורדים');
 }
+// גרסה קלה עם קאפו
+{
+  const mk = (h) => '{title: t}\n{artist: a}\n' + Object.entries(h).map(([c, n]) => Array(n).fill('[' + c + ']x').join(' ')).join('\n');
+  const a1 = GK.easyPlan(mk({ Bb: 10, Gm: 10, Eb: 10, F: 10 }));
+  ok(a1.capo === 3 && a1.cost === 0, 'Bb Gm Eb F -> קאפו 3 בלי ברה: capo ' + a1.capo + ' cost ' + a1.cost);
+  ok(/\{capo: 3\}/.test(a1.text) && /\[G\]/.test(a1.text) && !/\[Bb\]/.test(a1.text), 'האקורדים הוזזו והקאפו נכתב');
+  const a2 = GK.easyPlan(mk({ G: 5, C: 5, D: 5 }));
+  ok(a2.capo === 0 && !/\{capo/.test(a2.text), 'שיר קל לא מקבל קאפו');
+  const a3 = GK.easyPlan('{title: t}\n{capo: 2}\n[G]a [C]b [D]c');
+  ok(a3.capo === 0 && /\[A\]a \[D\]b \[E\]c/.test(a3.text) && !/\{capo/.test(a3.text), 'קאפו קיים מוחזר לצלילים האמיתיים');
+  ok(GK.parseSong(a1.text).capo === 3, 'הפרסר קורא את הקאפו');
+}
 // כתובת חיפוש
 ok(GK.tab4uSearchUrl('אמן שיר').startsWith('https://www.tab4u.com/resultsSimple?tab=songs&q=%D7'), 'כתובת חיפוש Tab4U');
 console.log(pass + ' passed, ' + fail + ' failed');
