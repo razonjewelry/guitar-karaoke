@@ -121,6 +121,19 @@ ok(GK.parseSong(r6.song).lines[0].segs[0].c === 'Am' || GK.parseSong(r6.song).li
   Object.keys(t).forEach((k) => ok(GK.easyChord(k) === t[k], 'אקורד קל ' + k + ' -> ' + GK.easyChord(k) + ' (מצופה ' + t[k] + ')'));
   ok(GK.easyText('[Fmaj7]שלום [C/G]עולם {note: [x]}') === '[F]שלום [C]עולם {note: [x]}', 'easyText מחליף רק אקורדים');
 }
+// זיהוי שם שיר ואמן מהשורה הראשונה
+{
+  const body = '\nAm G\nשלום עולם';
+  const cases = [
+    ['אשליה', 'אשליה', ''], ['מישל', 'מישל', ''], ['שיר-אהבה', 'שיר-אהבה', ''],
+    ['אני ואתה - אריק איינשטיין', 'אני ואתה', 'אריק איינשטיין'],
+    ['אקורדים לשיר זמן להתעורר של הדג נחש', 'זמן להתעורר', 'הדג נחש'],
+    ['זמן להתעורר, הדג נחש- אקורדים לגיטרה', 'זמן להתעורר', 'הדג נחש'],
+    ['שמש / הדג נחש', 'שמש', 'הדג נחש'],
+    ['Hallelujah chords by Leonard Cohen', 'Hallelujah', 'Leonard Cohen']
+  ];
+  cases.forEach(([h, t, a]) => { const r = GK.importPaste(h + body, {}); ok(r.title === t && r.artist === a, 'שם מ"' + h + '": ' + r.title + ' | ' + r.artist); });
+}
 // גרסה קלה עם קאפו
 {
   const mk = (h) => '{title: t}\n{artist: a}\n' + Object.entries(h).map(([c, n]) => Array(n).fill('[' + c + ']x').join(' ')).join('\n');

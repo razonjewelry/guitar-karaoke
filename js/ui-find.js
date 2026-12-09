@@ -46,9 +46,13 @@
         var mo = q('.f-more'); if (mo && q('#f-txt').value.trim()) mo.open = true;
         var txt = q('#f-txt').value;
         if (!txt.trim()) { q('#f-prev').innerHTML = ''; q('#f-warn').textContent = ''; q('#f-save').disabled = q('#f-edit').disabled = true; cur = null; return; }
-        var r = GK.importPaste(txt, { video: vid, mode: q('#f-mode').value, title: q('#f-title').value.trim(), artist: q('#f-artist').value.trim() });
+        // שם ואמן שזוהו אוטומטית נכנסים לשדה (וניתנים לעריכה). מה שהקלדת בעצמך לא נדרס.
+        var tEl = q('#f-title'), aEl = q('#f-artist'), tTyped = tEl.value.trim() && !tEl.dataset.auto, aTyped = aEl.value.trim() && !aEl.dataset.auto;
+        var r = GK.importPaste(txt, { video: vid, mode: q('#f-mode').value, title: tTyped ? tEl.value.trim() : '', artist: aTyped ? aEl.value.trim() : '' });
         cur = r;
-        if (!q('#f-title').value && r.title) q('#f-title').placeholder = 'זוהה: ' + r.title;
+        if (!tTyped) { tEl.value = r.title || ''; tEl.dataset.auto = '1'; }
+        if (!aTyped) { aEl.value = r.artist || ''; aEl.dataset.auto = '1'; }
+        if (!r.title) tEl.placeholder = 'לא זוהה שם. כתוב כאן את שם השיר';
         var song = GK.parseSong(r.song);
         q('#f-prev').innerHTML = GK.ui.lyricsHtml(song);
         q('#f-warn').innerHTML = r.warnings.concat(song.chords.length ? [] : ['לא נמצאו אקורדים']).map(esc).join('<br>') + '<br><span class="ok">' + song.chords.length + ' אקורדים · ' + r.stats.merged + ' שורות מחוברות</span>';
@@ -72,6 +76,7 @@
         q('#f-txt').value = t; preview();
         GK.toast('✓ האקורדים נקלטו לפי המיקום המדויק שלהם בדף');
       });
+      ['#f-title', '#f-artist'].forEach(function (s) { q(s).addEventListener('input', function () { delete q(s).dataset.auto; }); });
       ['#f-mode', '#f-title', '#f-artist'].forEach(function (s) { q(s).addEventListener('input', preview); });
       q('#f-open').addEventListener('click', function () {
         var v = q('#f-q').value.trim();

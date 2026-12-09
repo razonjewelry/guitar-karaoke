@@ -260,9 +260,16 @@
       for (var k = 0; k < Math.min(raw.length, 8); k++) {
         var h = raw[k].trim();
         if (!h || chordLine(h) || CHROME.test(h) || SECTION_RE.test(h) || /^(קאפו|capo|טונליות|סולם|key|משקל|time)(?:\s|:|$)/i.test(h)) continue;
-        var m = h.match(/^(.+?)\s+(?:chords?|tabs?)\s+by\s+(.+)$/i) || h.match(/^(?:אקורדים(?:\s+ל(?:שיר)?)?\s*)?(.+?)\s*(?:[-–—|]|של)\s*(.+)$/);
+        // מפרידים רק כשיש רווח סביבם ("של" חייבת להיות מילה לבד), כדי שלא לחתוך שם כמו "אשליה" או "שיר-אהבה"
+        var m = h.match(/^(.+?)\s+(?:chords?|tabs?)\s+by\s+(.+)$/i)
+          || h.match(/^(.+?)\s*,\s*(.+?)\s*[-–—]\s*אקורדים/)
+          || h.match(/^אקורדים(?:\s+ל(?:שיר)?)?\s+(.+?)\s+של\s+(.+)$/)
+          || h.match(/^(.+?)\s+(?:[-–—|\/]|של)\s+(.+)$/)
+          || h.match(/^(.+?)\s*[–—]\s*(.+)$/);
+        var lone = !m && h.match(/^אקורדים(?:\s+ל(?:שיר)?)?\s+(.+)$/);
         titleIdx = k;
-        if (m && h.length < 80) { title = m[1].replace(/^אקורדים\s*(?:ל(?:שיר)?)?\s*/, '').trim(); artist = artist || m[2].replace(/\s*[-–|].*$/, '').trim(); }
+        if (m && h.length < 80) { title = m[1].replace(/^אקורדים\s*(?:ל(?:שיר)?)?\s*/, '').trim(); artist = artist || m[2].replace(/\s*[-–|\/].*$/, '').replace(/\s+אקורדים.*$/, '').trim(); }
+        else if (lone && h.length < 80) title = title || lone[1].trim();
         else if (h.length < 60 && !/[.:,]$/.test(h)) title = title || h;
         break;
       }
