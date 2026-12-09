@@ -450,3 +450,6 @@ details code { background: var(--panel2); padding: 1px 6px; border-radius: 6px; 
 .ry-src{font-size:13px;line-height:1.5;padding:8px 10px;border-radius:10px;background:rgba(255,190,60,.12);border:1px solid rgba(255,190,60,.4);margin:6px 0}
 .ry-src.ok{background:rgba(60,200,120,.12);border-color:rgba(60,200,120,.45)}
 .ry-src a{display:inline-block;margin-inline-start:6px;font-weight:700;color:inherit;text-decoration:underline}
+
+.f-easy{display:block;padding:10px 12px;margin:8px 0;border-radius:12px;background:rgba(60,200,120,.12);border:1px solid rgba(60,200,120,.45);line-height:1.5}
+.f-easy small{opacity:.8}

@@ -3,7 +3,7 @@
   var GK = (window.GK = window.GK || {});
   var K_SONGS = 'gk_user_songs_v1', K_SET = 'gk_settings_v1', K_PRAC = 'gk_practice_v1', K_PREF = 'gk_songprefs_v1', K_COURSE = 'gk_course_v1', K_KNOWN = 'gk_known_v1';
   var PRACTICE = { bpm: 60, voiceLanguage: 'en', speakBeforePlaying: true, speakDuringPlaying: false, silentRests: true, countInEnabled: true, loopEnabled: true, voiceRate: 0.9, click: true, strumSound: true };
-  var DEFAULTS = { fontPx: 22, sens: 1, full: false, view: 'full' };
+  var DEFAULTS = { fontPx: 22, sens: 1, full: false, view: 'full', easyImport: true };
 
   function read(key, def) {
     try { var v = localStorage.getItem(key); return v ? JSON.parse(v) : def; } catch (e) { return def; }

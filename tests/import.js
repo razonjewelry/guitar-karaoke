@@ -115,6 +115,12 @@ ok(GK.parseSong(r6.song).lines[0].segs[0].c === 'Am' || GK.parseSong(r6.song).li
   ok(r.slots.map((s) => s.dir[0]).join('') === 'dudududu', 'היד מתחלפת למטה-למעלה');
   ok(r.slots.map((s) => (s.action ? 1 : 0)).join('') === '10110111', 'פורטים רק במשבצות של הדפוס');
 }
+// גרסה קלה: משולשים בלבד (הכלל נלמד מההשוואה בין הגרסה המקורית לקלה ב"זמן להתעורר")
+{
+  const t = { 'C/G': 'C', Fmaj7: 'F', Bdim: 'Dm', Am: 'Am', Am7: 'Am', G7: 'G', Dsus4: 'D', Cmaj7: 'C', CM7: 'C', 'F#m7b5': 'Am', Caug: 'C', 'Em/B': 'Em', Bbmaj7: 'Bb', Dm9: 'Dm', A5: 'A', Emin: 'Em', Bb: 'Bb' };
+  Object.keys(t).forEach((k) => ok(GK.easyChord(k) === t[k], 'אקורד קל ' + k + ' -> ' + GK.easyChord(k) + ' (מצופה ' + t[k] + ')'));
+  ok(GK.easyText('[Fmaj7]שלום [C/G]עולם {note: [x]}') === '[F]שלום [C]עולם {note: [x]}', 'easyText מחליף רק אקורדים');
+}
 // כתובת חיפוש
 ok(GK.tab4uSearchUrl('אמן שיר').startsWith('https://www.tab4u.com/resultsSimple?tab=songs&q=%D7'), 'כתובת חיפוש Tab4U');
 console.log(pass + ' passed, ' + fail + ' failed');

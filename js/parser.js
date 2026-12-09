@@ -92,6 +92,23 @@
     return String(text).replace(/\[([A-G][#b]?)([^\]\/]*)(?:\/([A-G][#b]?))?\]/g, function (all, r, q, b) { return '[' + mv(r) + q + (b ? '/' + mv(b) : '') + ']'; });
   };
 
+  /**
+   * גרסה קלה של שם אקורד: רק משולש פשוט, בלי תוספות ובלי בס אחר.
+   * Fmaj7 -> F, Am7 -> Am, G7sus4 -> G, C/G -> C, Bdim -> Dm (אותם צלילים, מינור פשוט), Caug -> C.
+   */
+  GK.easyChord = function (name) {
+    var m = /^([A-G][#b]?)([^\/]*)(?:\/([A-G][#b]?))?$/.exec(String(name).trim());
+    if (!m) return name;
+    var r = m[1], q = m[2];
+    if (/dim|°|ø|m7b5|min7b5/.test(q)) return NOTES[(PCS[r] + 3) % 12] + 'm';
+    if (/^(m|min|-)(?!aj)/.test(q)) return r + 'm';           // m באות קטנה בלבד: CM7 הוא מז'ור
+    return r;
+  };
+  /** מחליף את כל האקורדים [X] בטקסט השיר בגרסה הקלה שלהם. אקורד שלא זוהה נשאר כמו שהוא. */
+  GK.easyText = function (text) {
+    return String(text).replace(/\[([A-G][^\]]*)\]/g, function (all, c) { return '[' + GK.easyChord(c) + ']'; });
+  };
+
   /** מפרסר טקסט שיר שלם לאובייקט שיר. meta: {id, builtin} */
   GK.parseSong = function (text, meta) {
     meta = meta || {};
